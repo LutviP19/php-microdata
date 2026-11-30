@@ -89,7 +89,7 @@
                     <div class="px-4 py-2 border-b border-gray-800 mb-2">
                         <p class="text-xs text-gray-400">Signed in as</p>
                         <p class="text-sm font-semibold text-white truncate">
-                            <?= htmlspecialchars($_SESSION['user_name'] ?? 'Demo User') ?>
+                            <?= htmlspecialchars($_SESSION['name'] ?? 'Demo User') ?>
                         </p>
                     </div>
 
@@ -243,7 +243,8 @@
                 Batalkan
             </button>
             <button 
-                hx-post="<?= url('/logout') ?>"
+                type="button" 
+                hx-post="<?= attrUrl('/logout') ?>" 
                 hx-disabled-elt="this"
                 class="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-red-600 rounded-xl hover:bg-red-700 shadow-lg shadow-red-600/30 transition-all duration-200 flex items-center justify-center group">
                 <span class="group-[.htmx-request]:hidden">Ya, Keluar</span>

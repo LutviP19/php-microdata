@@ -121,30 +121,81 @@ function logs_path($log_name)
 }
 
 /**
- * Sanitize the given uri.
- *
- * @param string $uri
- * @return string
+ * Membersihkan dan menormalkan path URI relatif (tanpa leading slash).
  */
-function sanitizeUri($uri)
+function sanitizeUri(string $uri): string
 {
-    if (str_starts_with($uri, "/")) {
-        $uri = ltrim($uri, "/");
+    // Buang karakter kontrol / newline / spasi di tepi
+    $clean = trim(preg_replace('/[\x00-\x1F\x7F]+/', '', $uri) ?? '');
+    if ($clean === '') {
+        return '';
     }
 
-    return filter_var($uri, FILTER_SANITIZE_URL);
+    // Hapus leading slash berlebih agar konsisten saat digabung
+    $clean = ltrim($clean, '/');
+
+    // Sanitasi URL dasar
+    $sanitized = filter_var($clean, FILTER_SANITIZE_URL);
+    if (!is_string($sanitized)) {
+        return '';
+    }
+
+    return ltrim($sanitized, '/');
 }
 
 /**
- * Create a url from a given uri.
- *
- * @param string $uri
- * @return string
+ * Membentuk URL lengkap jika app.url valid, atau path absolut (/...) jika app.url kosong.
  */
-function url($uri = "")
+function url(string $uri = ''): string
 {
-    $uri = sanitizeUri($uri);
-    return config("app.url") . ltrim((string) "{$uri}", "/");
+    $cleanUri = sanitizeUri($uri);
+    $baseUrl = trim((string) (config('app.url') ?? ''));
+    $baseUrl = rtrim($baseUrl, '/');
+
+    // Jika app.url belum diset, kembalikan path absolut berawalan '/' agar valid di browser & HTMX
+    if ($baseUrl === '') {
+        return '/' . $cleanUri;
+    }
+
+    // Pastikan baseUrl memiliki scheme & host yang valid
+    $parts = parse_url($baseUrl);
+    if (!is_array($parts) || empty($parts['scheme']) || empty($parts['host'])) {
+        return '/' . $cleanUri;
+    }
+
+    if ($cleanUri === '') {
+        return $baseUrl . '/';
+    }
+
+    return $baseUrl . '/' . $cleanUri;
+}
+
+/**
+ * Mengambil dan menormalkan URL tujuan dengan fallback aman jika kosong.
+ */
+function routeUrl(string $uri, string $fallback = '/'): string
+{
+    $normalized = trim((string) url($uri));
+    if ($normalized !== '') {
+        return $normalized;
+    }
+
+    $cleanFallback = trim($fallback);
+    if ($cleanFallback === '') {
+        return '/';
+    }
+
+    return str_starts_with($cleanFallback, '/') || preg_match('#^https?://#i', $cleanFallback) === 1
+        ? $cleanFallback
+        : '/' . ltrim($cleanFallback, '/');
+}
+
+/**
+ * Mengembalikan URL yang sudah di-escape aman untuk atribut HTML (seperti hx-post, href, action).
+ */
+function attrUrl(string $uri, string $fallback = '/'): string
+{
+    return htmlspecialchars(routeUrl($uri, $fallback), ENT_QUOTES, 'UTF-8');
 }
 
 /**
