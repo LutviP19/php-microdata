@@ -85,8 +85,11 @@ class AuthloginData extends AuthloginStruct
             return false;
         }
 
-        $user = static::where('email', '=', $email)->whereAnd('status', '=', true)->first();
-        // dd($user);
+        $user = static::select(['id', 'ulid', 'name', 'email', 'password', 'client_token', 'current_team_id', 'profile_photo_path', 'first_name', 'last_name', 'default_url'])
+                ->where('email', '=', $email)
+                ->whereAnd('status', '=', true)
+                ->first();
+        // dd($user, true);
 
         if (!empty($user)) {
             // Check ULID - Create if not exists
@@ -101,7 +104,7 @@ class AuthloginData extends AuthloginStruct
             // $pass = $hash->makePassword($password);
             // dd($pass);
             if ($hash->matchPassword($password, $user->password)) {
-
+                unset($user->password);
                 return $user;
             }
         }
@@ -153,6 +156,7 @@ class AuthloginData extends AuthloginStruct
         // }
 
         // Set Basic Sessions
+        // dd(config("session.encrypt"));
         foreach ($sessionData as $sKey => $sVal) {
             Session::set($sKey, $sVal);
         }
@@ -199,11 +203,7 @@ class AuthloginData extends AuthloginStruct
             }
             // dd($tokenAuth, true);
 
-            $sessionData['tokenAuth'] = $tokenAuth ?? null;
-
-            // Cache session
-            delCache(sessionKeyFormat($userId));
-            cacheContent('set', $prefixKey, $sessionData, config('session.exptime'));
+            $sessionData['tokenAuth'] = $tokenAuth ?? null;            
 
             // Cache refresh Token
             if (!is_null($sessionData['tokenAuth']) && isset($sessionData['tokenAuth']['refresh_token'])) {
@@ -220,6 +220,12 @@ class AuthloginData extends AuthloginStruct
 
                 Session::set($sKey, $sVal);
             }
+
+            // Cache session
+            delCache(sessionKeyFormat($userId));
+            cacheContent('set', $prefixKey, $_SESSION, config('session.exptime'));
+            // dd($_SESSION, true);
+            dd(Session::get('tokenAuth'), true);
         }
 
         return $tokenAuth;
