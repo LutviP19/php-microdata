@@ -1,4 +1,5 @@
-<?php 
+<?php
+
 
 /**
  *  @author Lutvip19 <lutvip19@gmail.com>
@@ -16,9 +17,8 @@ require_once BASEPATH . 'cron/bootstrap.php';
 // dd(env('DB_CONNECTION'));
 
 use PHPStreamServer\Core\Server;
-use PHPStreamServer\Core\Worker\WorkerProcess;
 use PHPStreamServer\Plugin\Scheduler\SchedulerPlugin;
-use PHPStreamServer\Plugin\Scheduler\Worker\PeriodicProcess;
+use PHPStreamServer\Plugin\Scheduler\Worker\ScheduledWorker;
 
 $server = new Server();
 
@@ -27,20 +27,10 @@ $server->addPlugin(
 );
 
 $server->addWorker(
-    new WorkerProcess(
-        name: 'Worker',
-        count: 1,
-        onStart: static function (WorkerProcess $worker): void {
-            
-            // Logger
-            $worker->logger->notice("Hello from worker!");
-            $worker->logger->info('PHP Microdata worker started', ['pid' => \posix_getpid()]);
-        }
-    ),
-    new PeriodicProcess(
+    new ScheduledWorker(
         name: 'Periodic process 1',
         schedule: '*/1 * * * *',
-        onStart: function (PeriodicProcess $worker): void {
+        onStart: function (ScheduledWorker $worker): void {
             // process include file php
 
             // Logger
@@ -51,10 +41,10 @@ $server->addWorker(
             include BASEPATH . 'cron/sample.php';
         },
     ),
-    new PeriodicProcess(
+    new ScheduledWorker(
         name: 'Periodic process 2',
         schedule: '*/2 * * * *',
-        onStart: function (PeriodicProcess $worker): void {
+        onStart: function (ScheduledWorker $worker): void {
             // process execute file php-ffi
 
             // Logger
@@ -63,7 +53,7 @@ $server->addWorker(
 
             // Execute the command (Linux/macOS) or (Windows)
             $source_path = BASEPATH . 'cron/test.php';
-            
+
             // append the output directly to the log file (opsi 1)
             // $logFile = BASEPATH . '/cron_log.txt';
             $logFile = logs_path('cron_log.txt');
@@ -80,10 +70,10 @@ $server->addWorker(
             echo "Return code process 2: $return_code" . PHP_EOL;
         },
     ),
-    new PeriodicProcess(
+    new ScheduledWorker(
         name: 'Periodic process 3',
         schedule: '*/3 * * * *',
-        onStart: function (PeriodicProcess $worker): void {
+        onStart: function (ScheduledWorker $worker): void {
             // process execute event worker
 
             // Logger
@@ -92,7 +82,7 @@ $server->addWorker(
 
             // Execute the command (Linux/macOS) or (Windows)
             $source_path = BASEPATH . 'worker-event.php';
-            
+
             // append the output directly to the log file (opsi 1)
             $logFile = logs_path('cron_log.txt');
             // system("php " . escapeshellarg($source_path) . " --iscron >> " . escapeshellarg($logFile) . " 2>&1", $return_code);
@@ -111,4 +101,3 @@ $server->addWorker(
 );
 
 exit($server->run());
-

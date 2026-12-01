@@ -5,7 +5,7 @@
     "keywords": ["php8", "ffi", "cronjob", "microservices", "frankenphp"],
     "require": {
         "php": ">=8.5.12 <8.6.0",
-        "phpstreamserver/scheduler": "^0.8.1",
+        "phpstreamserver/scheduler": "0.12.1",
         "predis/predis": "^3.4",
         "php-amqplib/php-amqplib": "^3.7"
     },
