@@ -1,4 +1,5 @@
-<?php 
+<?php
+
 declare(strict_types=1);
 
 /**
@@ -14,7 +15,8 @@ require_once 'bootstrap.php';
 
 // Webcrawler Concurrent process
 echo "[" . date('Y-m-d H:i:s') . "] Run PHP-FFI Go Webcrawler Concurrent process..." . PHP_EOL;
-$ffi = \FFI::cdef("
+$ffi = \FFI::cdef(
+    "
     char* crawler(char* filePath);
     void FreeString(char* ptr);
     ",
@@ -37,33 +39,36 @@ $rawMode = false; // rawMode: true || false: output JSON
 // Pass the absolute path to Go
 $ptr = $ffi->crawler($path);
 $raw_input = \FFI::string($ptr);
-if($rawMode) {
+if ($rawMode) {
     $result = clean_newlines($raw_input); // Test raw-ouput
 } else {
     $result = parse_crawler_logs(clean_newlines($raw_input));
 
-    // $refinedData = [];
-    // foreach ($result as $item) {
-    //     if(is_null($item['title']))
-    //         continue;
+    $refinedData = [];
+    foreach ($result as $item) {
+        if (is_null($item['title'])) {
+            continue;
+        }
 
-    //     // Flatten labels into a comma-separated string
-    //     $tags = "";
-    //     if (isset($item['metadata']['labels'])) {
-    //         $tags = implode(', ', $item['metadata']['labels']);
-    //     }
+        // Flatten labels into a comma-separated string
+        $tags = "";
+        if (isset($item['metadata']['labels'])) {
+            $tags = implode(', ', $item['metadata']['labels']);
+        }
 
-    //     $refinedData[] = [
-    //         'title'   => $item['title'],
-    //         'content' => $item['content'],
-    //         'tags'    => $tags
-    //     ];
-    // }
+        $refinedData[] = [
+            'title'   => $item['title'],
+            'content' => $item['content'],
+            'tags'    => $tags
+        ];
+    }
 
-    // // This $payload is now ready for Go
-    // $payload = json_encode($refinedData);
-    // if(!file_exists(logs_path('crawler'))) mkdir(logs_path('crawler'), 775, true);
-    // file_put_contents(logs_path('crawler/crawler'.date('Ymd-His').'.json'), $payload);
+    // This $payload is now ready for Go
+    $payload = json_encode($refinedData);
+    if (!file_exists(logs_path('crawler'))) {
+        mkdir(logs_path('crawler'), 775, true);
+    }
+    file_put_contents(logs_path('crawler/crawler'.date('Ymd-His').'.json'), $payload);
 }
 
 // Use the exact name defined in cdef

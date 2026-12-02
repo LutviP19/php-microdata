@@ -18,6 +18,8 @@ use App\Core\Http\NativeCurlStreamer;
 // use App\Core\Http\GoHttpClient;
 use App\Core\Support\App;
 
+echo "[" . date('Y-m-d H:i:s') . "] Run Meilisearch Indexing..." . PHP_EOL;
+
 try {
     $streamer = new NativeCurlStreamer();
 
@@ -75,9 +77,13 @@ try {
                 }
                 break;
             }
-            usleep(100_000); // 100ms
+            usleep(100); // 100ms
         }
     }
-} catch (Throwable $e) {
-    throw $e;
+} catch (\Throwable $e) { // Gunakan Throwable agar Fatal Error juga tertangkap
+    echo "[!] Error Indexing: " . $e->getMessage() . PHP_EOL;
+    // echo "File: " . $e->getFile() . " Line: " . $e->getLine() . PHP_EOL;
+    throw($e);
+} finally {
+    echo "End Indexing..." . PHP_EOL;
 }

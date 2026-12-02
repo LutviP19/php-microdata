@@ -1339,10 +1339,17 @@ function delDataFromRedis($id, $prefix = null, $db = null, $force = false)
     }
 }
 
-function cleanTmpFiles($tmpDir, $daysOld = 3)
+function cleanTmpFiles($tmpDir, int $daysOld = 3, int $hoursOld = 0, int $minutesOld = 0)
 {
-    // Calculate the timestamp for the threshold
-    $thresholdTimestamp = strtotime("-$daysOld days");
+    // Calculate total duration in seconds (supports combination of days, hours and minutes)
+    $maxAgeSeconds = ($daysOld * 86400) + ($hoursOld * 3600) + ($minutesOld * 60);
+    
+    if ($maxAgeSeconds < 0) {
+        echo "Error: Age threshold cannot be negative.\n";
+        die;
+    }
+
+    $thresholdTimestamp = time() - (int) $maxAgeSeconds;
 
     // Check if the directory exists and is readable
     if (!is_dir($tmpDir) || !is_readable($tmpDir)) {
@@ -1358,13 +1365,16 @@ function cleanTmpFiles($tmpDir, $daysOld = 3)
             if ($file != "." && $file != ".." && $file != ".gitignore") {
                 $filePath = $tmpDir . "/" . $file;
 
+                // clearstatcache so that filmtime() doesn't use the old file state cache in the worker/loop
+                clearstatcache(true, $filePath);
+
                 // Check if it's a file and get its modification time
                 if (is_file($filePath) && file_exists($filePath)) {
                     $fileModTime = filemtime($filePath);
 
                     // If the file's modification time is older than the threshold, delete it
                     if ($fileModTime < $thresholdTimestamp) {
-                        if (unlink($filePath)) {
+                        if (@unlink($filePath)) {
                             $message .= "Deleted old temporary file: $filePath\n";
                         } else {
                             $message .= "Failed to delete file: $filePath\n";

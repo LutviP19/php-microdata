@@ -45,11 +45,12 @@ $server->addWorker(
         name: 'Periodic process 2',
         schedule: '*/2 * * * *',
         onStart: function (ScheduledWorker $worker): void {
-            // process execute file php-ffi
+            // process execute file php-
+            $schedulName = "Scheduler 2";
 
             // Logger
-            $worker->logger->info('Scheduler 2 is running', ['at' => date('d-m-Y H:i:s')]);
-            $worker->logger->info('Scheduler 2', ['pid' => \posix_getpid()]);
+            $worker->logger->info("{$schedulName} is running", ['at' => date('d-m-Y H:i:s')]);
+            $worker->logger->info($schedulName, ['pid' => \posix_getpid()]);
 
             // Execute the command (Linux/macOS) or (Windows)
             $source_path = BASEPATH . 'cron/test.php';
@@ -67,7 +68,7 @@ $server->addWorker(
             // $last_line = system($cmd, $return_code);
             // echo "Last line of output: $last_line" . PHP_EOL;
 
-            echo "Return code process 2: $return_code" . PHP_EOL;
+            echo "Return code process {$schedulName}: {$return_code}" . PHP_EOL;
         },
     ),
     new ScheduledWorker(
@@ -75,10 +76,11 @@ $server->addWorker(
         schedule: '*/3 * * * *',
         onStart: function (ScheduledWorker $worker): void {
             // process execute event worker
+            $schedulName = "Scheduler 3";
 
             // Logger
-            $worker->logger->info('Scheduler 3 is running', ['at' => date('d-m-Y H:i:s')]);
-            $worker->logger->info('Scheduler 3', ['pid' => \posix_getpid()]);
+            $worker->logger->info("{$schedulName} is running", ['at' => date('d-m-Y H:i:s')]);
+            $worker->logger->info($schedulName, ['pid' => \posix_getpid()]);
 
             // Execute the command (Linux/macOS) or (Windows)
             $source_path = BASEPATH . 'worker-event.php';
@@ -95,7 +97,65 @@ $server->addWorker(
             // $last_line = system($cmd, $return_code);
             // echo "Last line of output: $last_line" . PHP_EOL;
 
-            echo "Return code process 3: $return_code" . PHP_EOL;
+            echo "Return code process {$schedulName}: {$return_code}" . PHP_EOL;
+        },
+    ),
+    new ScheduledWorker(
+        name: 'Periodic process 4',
+        schedule: '*/5 * * * *',
+        onStart: function (ScheduledWorker $worker): void {
+            // process execute event worker
+            $schedulName = "Scheduler 4";
+
+            // Logger
+            $worker->logger->info("{$schedulName} is running", ['at' => date('d-m-Y H:i:s')]);
+            $worker->logger->info($schedulName, ['pid' => \posix_getpid()]);
+
+            // Execute the command (Linux/macOS) or (Windows)
+            $source_path = BASEPATH . 'cron/meiliserach.php';
+
+            // append the output directly to the log file (opsi 1)
+            $logFile = logs_path('cron_log.txt');
+            // system("php " . escapeshellarg($source_path) . " --iscron >> " . escapeshellarg($logFile) . " 2>&1", $return_code);
+            $cmd = sprintf("php %s --iscron >> %s 2>&1", escapeshellarg($source_path), escapeshellarg($logFile));
+            system($cmd, $return_code);
+
+            // // or display the output directly to the console||browser (opsi 2)
+            // // $last_line = system("php " . escapeshellarg($source_path), $return_code);
+            // $cmd = sprintf("php %s", escapeshellarg($source_path));
+            // $last_line = system($cmd, $return_code);
+            // echo "Last line of output: $last_line" . PHP_EOL;
+
+            echo "Return code process {$schedulName}: {$return_code}" . PHP_EOL;
+        },
+    ),
+    new ScheduledWorker(
+        name: 'Periodic process 5',
+        schedule: '*/15 * * * *',
+        onStart: function (ScheduledWorker $worker): void {
+            // process execute event worker
+            $schedulName = "Scheduler 5";
+
+            // Logger
+            $worker->logger->info("{$schedulName} is running", ['at' => date('d-m-Y H:i:s')]);
+            $worker->logger->info($schedulName, ['pid' => \posix_getpid()]);
+
+            // Execute the command (Linux/macOS) or (Windows)
+            $source_path = BASEPATH . 'cron/queue.php';
+
+            // append the output directly to the log file (opsi 1)
+            $logFile = logs_path('cron_log.txt');
+            // system("php " . escapeshellarg($source_path) . " --iscron >> " . escapeshellarg($logFile) . " 2>&1", $return_code);
+            $cmd = sprintf("php %s --iscron >> %s 2>&1", escapeshellarg($source_path), escapeshellarg($logFile));
+            system($cmd, $return_code);
+
+            // // or display the output directly to the console||browser (opsi 2)
+            // // $last_line = system("php " . escapeshellarg($source_path), $return_code);
+            // $cmd = sprintf("php %s", escapeshellarg($source_path));
+            // $last_line = system($cmd, $return_code);
+            // echo "Last line of output: $last_line" . PHP_EOL;
+
+            echo "Return code process {$schedulName}: {$return_code}" . PHP_EOL;
         },
     ),
 );
