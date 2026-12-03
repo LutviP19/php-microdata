@@ -580,3 +580,30 @@ Lock file operations: 1 install, 16 updates, 1 removal
   - Upgrading symfony/polyfill-php81 (v1.37.0 => v1.38.1)
   - Locking symfony/polyfill-php82 (v1.43.0)
 ```
+
+### Upgrade Dec-2026:
+```bash
+Updating dependencies
+Lock file operations: 0 installs, 13 updates, 0 removals
+  - Upgrading amphp/byte-stream (v2.1.2 => v2.1.4)
+  - Upgrading amphp/dns (v2.4.1 => v2.4.2)
+  - Upgrading amphp/process (v2.1.0 => v2.1.2)
+  - Upgrading amphp/socket (v2.4.1 => v2.4.2)
+  - Upgrading amphp/sync (v2.3.0 => v2.3.1)
+  - Upgrading league/uri (7.9.0 => 7.10.1)
+  - Upgrading league/uri-interfaces (7.9.0 => 7.10.1)
+  - Upgrading paragonie/constant_time_encoding (v3.1.3 => v3.1.5)
+  - Upgrading phpseclib/phpseclib (4.0.2 => 4.0.4)
+  - Upgrading phpstan/phpstan (2.3.1 => 2.3.7)
+  - Upgrading predis/predis (v3.7.0 => v3.8.0)
+  - Upgrading rector/rector (2.7.0 => 2.9.2)
+  - Upgrading revolt/event-loop (v1.0.9 => v1.1.0)
+Writing lock file
+Installing dependencies from lock file (including require-dev)
+
+Updating dependencies
+Lock file operations: 0 installs, 2 updates, 0 removals
+  - Upgrading phpstreamserver/core (v0.8.2 => v0.12.1)
+  - Upgrading phpstreamserver/scheduler (v0.8.2 => v0.12.1)
+Writing lock file
+```
