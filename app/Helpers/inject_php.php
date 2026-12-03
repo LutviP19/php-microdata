@@ -1533,6 +1533,7 @@ function is_ip_whitelisted($currentIp, array $whitelist)
 function getFilesRecursive(string $dir, bool $filesOnly = false)
 {
     $results = [];
+    $dir = realpath($dir);
 
     // Scan directory and check if it exists
     if (!is_dir($dir)) {
@@ -1558,6 +1559,48 @@ function getFilesRecursive(string $dir, bool $filesOnly = false)
     }
 
     return $results;
+}
+
+// Safely load PHP files only if they are in the permitted base directory.
+function safelyIncludeFile(string $filePath, array $data = [])
+{
+    $realFile = realpath($filePath);
+    $realBaseDir = dirname($realFile);
+    if ($realFile === false || !is_file($realFile) || !is_readable($realFile)) {
+        return;
+    }
+
+    // Only allow .php files
+    if (strtolower(pathinfo($realFile, PATHINFO_EXTENSION)) !== 'php') {
+        return;
+    }
+
+    // Make sure the file path is directly inside $realBaseDir
+    $basePrefix = rtrim($realBaseDir, '/\\') . DIRECTORY_SEPARATOR;
+    if (!str_starts_with($realFile, $basePrefix)) {
+        return;
+    }
+
+    // Match with the list of scanned files from the validated base directory
+    $allowedFiles = array_map(
+        static fn(string $path): string => (string) realpath($path),
+        getFilesRecursive($realBaseDir)
+    );
+    $allowedFiles = array_filter(
+        $allowedFiles,
+        static fn(string $path): bool => $path !== '' && str_starts_with($path, $basePrefix)
+    );
+    // dd($allowedFiles);
+
+    if (!in_array($realFile, $allowedFiles, true)) {
+        return;
+    }
+
+    if ($data !== []) {
+        extract($data, EXTR_SKIP);
+    }
+    
+    include $filePath;
 }
 
 /**

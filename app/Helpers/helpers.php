@@ -103,7 +103,7 @@ if (!function_exists('storage_path')) {
  *
  * @return string
  */
-function database_path($db_name)
+function database_path($db_name): string
 {
     return storage_path('database' . DIRECTORY_SEPARATOR . $db_name);
 }
@@ -115,9 +115,22 @@ function database_path($db_name)
  *
  * @return string
  */
-function logs_path($log_name)
+function logs_path($log_name): string
 {
     return storage_path('logs' . DIRECTORY_SEPARATOR . $log_name);
+}
+
+/**
+ * default viewa path
+ *
+ * @param  string $viewFile
+ *
+ * @return string
+ */
+function views_path($viewFile): string
+{
+    $view_path = rtrim(BASEPATH, '/\\') . DIRECTORY_SEPARATOR . 'views' . DIRECTORY_SEPARATOR . $viewFile;
+    return  $view_path;
 }
 
 /**

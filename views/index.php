@@ -6,7 +6,7 @@ $name = Identity::get('name') ?? 'Demo User';
 // dd(decryptData(Identity::get('user_id')));
 // dd(Identity::get('uid'));
 // dd(Identity::get('tokenAuth'));
-dd(Identity::get('fingerprint'));
+// dd(Identity::get('fingerprint'));
 // dd(Identity::get('name'));
 // dd(Identity::get());
 // dd($_SESSION, true);
@@ -206,7 +206,10 @@ dd(Identity::get('fingerprint'));
 
         <main class="flex flex-col h-screen w-full overflow-hidden bg-gray-900">
             <div id="main-content" class="flex-1 p-6 pb-10 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent">
-                <?php include BASEPATH . "views/partial/" . $page . ".php"; ?>
+                <?php 
+                $viewPath = views_path("partial/{$page}.php");
+                safelyIncludeFile($viewPath);
+                ?>
             </div>
         </main>
     </div>
