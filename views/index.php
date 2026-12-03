@@ -1,3 +1,16 @@
+<?php 
+use App\Core\Auth\Identity;
+
+$name = Identity::get('name') ?? 'Demo User';
+
+// dd(decryptData(Identity::get('user_id')));
+// dd(Identity::get('uid'));
+// dd(Identity::get('tokenAuth'));
+dd(Identity::get('fingerprint'));
+// dd(Identity::get('name'));
+// dd(Identity::get());
+// dd($_SESSION, true);
+?>
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -72,7 +85,7 @@
                 <button 
                     @click="userMenuOpen = !userMenuOpen"
                     class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold hover:bg-indigo-500 transition focus:outline-none ring-2 ring-indigo-900">
-                    <?= get_initials($_SESSION['user_name'] ?? 'Demo User') ?>
+                    <?= get_initials($name) ?>
                 </button>
 
                 <div 
@@ -89,7 +102,7 @@
                     <div class="px-4 py-2 border-b border-gray-800 mb-2">
                         <p class="text-xs text-gray-400">Signed in as</p>
                         <p class="text-sm font-semibold text-white truncate">
-                            <?= htmlspecialchars($_SESSION['name'] ?? 'Demo User') ?>
+                            <?= htmlspecialchars($name) ?>
                         </p>
                     </div>
 

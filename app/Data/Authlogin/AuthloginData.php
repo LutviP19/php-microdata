@@ -225,7 +225,7 @@ class AuthloginData extends AuthloginStruct
             delCache(sessionKeyFormat($userId));
             cacheContent('set', $prefixKey, $_SESSION, config('session.exptime'));
             // dd($_SESSION, true);
-            dd(Session::get('tokenAuth'), true);
+            // dd(Session::get('tokenAuth'), true);
         }
 
         return $tokenAuth;

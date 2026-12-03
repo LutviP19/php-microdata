@@ -56,7 +56,7 @@ if (!in_array($requestMethod, $allowMethod)) {
 // die;
 
 $ua = $_SERVER["HTTP_USER_AGENT"] ?? "Unknown";
-$isInsomnia = str_contains((string) $ua, "insomnia");
+$isInsomnia = is_json_request() ?? str_contains((string) $ua, "insomnia");
 // dd($isInsomnia);
 
 // Testing - Protobuf:
@@ -380,7 +380,7 @@ $extraPayload = "ini data biner rahasia";
 Gate::authorizeSodiumV4();
 
 // dd(session_name());
-dd(getAuthSession(), true);
+// dd(getAuthSession(), true);
 
 
 $cache = new \App\Core\Support\Cache();
@@ -401,7 +401,7 @@ $maxLimitToRender = 500;
 // Dynamic
 if ($limit >= $maxLimitToRender) {
     $logDebug = "Memory PHP saat ini: " . memory_get_usage(true) / 1024 / 1024 . " MB";
-    write_log($logDebug, "static/testing.php", "debug", "debug_FFI.log");
+    // write_log($logDebug, "static/testing.php", "debug", "debug_FFI.log");
 
     try {
         // dd($limit);
