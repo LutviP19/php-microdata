@@ -4,14 +4,19 @@
  */
 
 if (!defined('BASEPATH')) {
-    // __DIR__ adalah /app/public, naik 1 tingkat menjadi /app
+    // __DIR__ is /app/public, up 1 level to /app
     define('BASEPATH', dirname(__DIR__) . DIRECTORY_SEPARATOR);
 }
 
 require_once BASEPATH . "app/Core/init.php";
 
+use App\Core\Support\Session;
+use App\Core\Support\Cookie;
+use App\Core\Auth\Identity;
+
 // Check Cookie
-if (!isset($_COOKIE[config("session.sess_name")])) { 
+if (!Cookie::has(config("session.sess_name"))) { 
+
     if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
         try {
             $driver = env('SESSION_DRIVER', 'files');
@@ -39,7 +44,7 @@ if (!isset($_COOKIE[config("session.sess_name")])) {
         } catch (\Exception $e) {
             $errLog = "An unexpected error occurred during session init: " . $e->getMessage();
             if (function_exists('write_log')) {
-                write_log('error', $errLog, 'session.save_path.Setup');
+                write_log($errLog, 'session.save_path.Setup', 'error');
             }
 
             // Safe fallback to driver files if Redis has problems
@@ -59,18 +64,6 @@ if (!isset($_COOKIE[config("session.sess_name")])) {
         }
     }
 
-    // // The handler after a successful session is active
-    // if (session_status() === PHP_SESSION_ACTIVE) {
-    //     if (!\App\Core\Support\Session::has("IPaddress")) {
-    //         \App\Core\Support\Session::set("IPaddress", clientIP());
-    //     }
-
-    //     if (!\App\Core\Support\Session::has("userAgent")) {
-    //         $userAgent = $_SERVER["HTTP_USER_AGENT"] ?? "Unknown";
-    //         \App\Core\Support\Session::set("userAgent", $userAgent);
-    //     }
-    // }
-
 } else {
     // Set session from cache
     $userData = [
@@ -78,19 +71,19 @@ if (!isset($_COOKIE[config("session.sess_name")])) {
         "userAgent" => $_SERVER["HTTP_USER_AGENT"] ?? "Unknown",
         "fingerprint" => get_device_fingerprint(!config('app.debug')),
     ];
-    \App\Core\Auth\Identity::set($userData);
-    // dd($_SESSION, true);
+    Identity::set($userData);
 }
 
-use App\Core\Support\Session;
-
-if (session_status() === PHP_SESSION_NONE) {
-    bp_session_start();
-
-    // Set Client Identity
+// Set Client Identity after a successful session is active
+if (!Session::has("IPaddress")) {
     Session::set("IPaddress", clientIP());
-    Session::set("userAgent", $_SERVER["HTTP_USER_AGENT"] ?? "Unknown");
 }
+
+if (!Session::has("userAgent")) {
+    $userAgent = $_SERVER["HTTP_USER_AGENT"] ?? "Unknown";
+    Session::set("userAgent", $userAgent);
+}
+// End- Set Client Identity
 
 //====== Middleware
 // Run the CORS function
@@ -107,8 +100,8 @@ if (!validateApiKey()) {
 }
 
 // Auth Session
-if (isset($_COOKIE["PMDSESSID"])) {
-    // // Test Invalid
+if (Cookie::has(config("session.sess_name"))) {
+    // // Test Invalid IP
     // $_SESSION['IPaddress'] = '192.168.0.101';
 
     if (!checkSession()) {
@@ -126,11 +119,9 @@ if (isset($_COOKIE["PMDSESSID"])) {
 // ---SEO ROUTING LOGIC ---
 // Retrieves the path from the URL (eg: /dashboard or /dashboard/profile)
 $requestPath = parse_url((string) $_SERVER["REQUEST_URI"], PHP_URL_PATH);
-// dd($requestPath);
 $lastSegment = basename($requestPath);
 $urlSegments = explode("/", trim($requestPath, "/"));
-$page = $urlSegments[0] !== "" ? $urlSegments[0] : "dashboard";
-// dd($page);
+$page = $urlSegments[0] !== "" ? (string) $urlSegments[0] : "dashboard";
 $resolved = null;
 $isPageExists = true;
 $isAllowAccess = true;
@@ -150,10 +141,9 @@ include BASEPATH . "config/static-router.php";
 // Load Router and Mapping Models
 $router = require BASEPATH . "config/router.php";
 $models = require BASEPATH . "config/models.php";
-// dd($models);
 $loader = new \App\Core\Support\RecursiveModelLoader($models);
 
-// Cek router.php (Main Route to Models)
+// Check router.php (Main Route to Models)
 if (isset($router[$page])) {
     $normalPath = $router[$page];
     $resolved = $loader->resolve(formatRoutePath($normalPath)); // Changing the "v1/Dashboard" format to "v1-dashboard"
@@ -168,16 +158,14 @@ if (isset($router[$page])) {
         $resolved["page"] = ltrim($requestPath, "/");
     }
 }
-// dd($resolved, true); //debug: $resolved | $page
 
 // Otherwise resolve fallback to default $page
 if (!$resolved) {
     $resolved = $loader->resolve($page);
 }
-// dd($resolved, true);
 
 if ($resolved && file_exists($resolved["modelPath"])) {
-    // Load Model Utama
+    // Load Main Model
     extract($resolved);
     
     if ($model && file_exists($modelPath)) {
@@ -185,11 +173,9 @@ if ($resolved && file_exists($resolved["modelPath"])) {
         if (is_numeric($lastSegment)) {
             $_GET["id"] = (int) $lastSegment;
         }
-        // dd($_GET);
 
         // Run the request process
         $page = $resolved["page"];
-        // dd($page);
 
         // Middleware Model for API Only
         if (!is_json_request() || !expects_json()) {
@@ -214,7 +200,6 @@ if ($resolved && file_exists($resolved["modelPath"])) {
 // Determine whether to go to the login page
 $isLoginPage = $page === "login";
 $isPageExists = $viewPath = realpath(BASEPATH . "views/partial/" . $page . ".php");
-// dd($viewPath);
 
 // Handle 404 - Non HTMX
 if (!isHtmx() && !$isPageExists) {
@@ -225,7 +210,8 @@ if (!isHtmx() && !$isPageExists) {
 
 if (isHtmx()) {
     if ($viewPath && file_exists($viewPath) && str_starts_with($viewPath, realpath(BASEPATH . "views/"))) {
-        include $viewPath;
+        // include $viewPath;
+        safelyIncludeFile($viewPath);
     } else {
         if ($isLoginPage) {
             // Render only login page (no sidebar/nav)

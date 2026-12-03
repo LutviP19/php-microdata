@@ -960,6 +960,7 @@ function checkSession()
 {
     try {
         // dd($_SERVER['REMOTE_ADDR']);
+        // dd(\App\Core\Support\Session::get("IPaddress"));
 
         // // Load Gate
         // if(isset($_SESSION['user_id']) && isset($_SESSION['current_team_id'])) {
@@ -971,15 +972,19 @@ function checkSession()
             \App\Core\Support\Session::get("IPaddress") !== $_SERVER["REMOTE_ADDR"] &&
             !in_array($_SERVER["REMOTE_ADDR"], $ignoredLocal)
         ) {
-            throw new Exception("IP Address mixmatch (possible session hijacking attempt).");
+            throw new Exception("IP Address mismatch (possible session hijacking attempt).");
         }
 
         if (\App\Core\Support\Session::get("userAgent") !== ($_SERVER["HTTP_USER_AGENT"] ?? "Unknown")) {
-            throw new Exception("Useragent mixmatch (possible session hijacking attempt).");
+            throw new Exception("User-Agent mismatch (possible session hijacking attempt).");
         }
-
-        // if(!$this->loadUser($_SESSION['user_id']))
-        //     throw new Exception('Attempted to log in user that does not exist with ID: ' . $_SESSION['user_id']);
+        
+        if(!\App\Core\Support\Session::has("user_id") || !\App\Core\Support\Session::has("uid")) {
+            $uid = \App\Core\Support\Session::get('uid');
+            $uidDisplay = is_scalar($uid) && (string) $uid !== '' ? (string) $uid : '-missing-';
+            throw new Exception('Invalid or missing user session data (UID: ' . $uidDisplay . ').');
+            // throw new Exception('Attempted to log in user that does not exist with UID: ' . $uid);
+        }
 
         return true;
     } catch (Exception) {

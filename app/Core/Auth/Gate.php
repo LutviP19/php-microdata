@@ -247,6 +247,10 @@ class Gate
         $userData = $auth->decode($token);
         // dd($userData, true);
 
+        if (is_null($userData) || empty($userData)) {
+            self::unauthorized_response("Invalid token.");
+        }
+
         // Check session cache redis
         $prefixKey = sessionKeyFormat($userData['uid'], $userData['jti']);
         $isKeyExists = getKeyTllFromRedis($prefixKey);

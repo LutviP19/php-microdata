@@ -13,17 +13,17 @@ if (!defined('BASEPATH')) {
 
 require_once BASEPATH . "app/Core/init.php";
 
+use App\Core\Auth\Identity;
+
 // load router
 $router = require BASEPATH . "config/router.php";
 
 // Mapping Models
 $models = require BASEPATH . "config/models.php";
-
 $loader = new \App\Core\Support\RecursiveModelLoader($models);
 
 // Auto Select middleware
 $privateNetwork = true; // set false if you want to publish it to the internet
-// dd($privateNetwork);
 
 // ---2. THE HANDLER FUNCTION ---
 // This function is called every time there is an incoming request.
@@ -39,14 +39,14 @@ $handler = static function () use ($loader, $router, $models, $privateNetwork) {
         }
 
         // Using a per-request Identity Class, a replacement for Session
-        \App\Core\Auth\Identity::clear();
+        Identity::clear();
         $userData = [
             // The identity is always fetched fresh from $_SERVER in each loop
             "IPaddress" => clientIP(),
             "userAgent" => get_short_ua(),
             "fingerprint" => get_device_fingerprint(!config('app.debug')),
         ];
-        \App\Core\Auth\Identity::set($userData);
+        Identity::set($userData);
 
         //====== Middleware
         if ($privateNetwork) {
@@ -71,7 +71,7 @@ $handler = static function () use ($loader, $router, $models, $privateNetwork) {
 
             //===== Middleware Global access
             // Identity::check
-            if (is_null(\App\Core\Auth\Identity::check())) {
+            if (is_null(Identity::check())) {
                 json_response([], 403, "Forbidden", ["auth" => "Invalid credentials!"]);
             }
         }
@@ -134,7 +134,6 @@ $handler = static function () use ($loader, $router, $models, $privateNetwork) {
                 if (is_numeric($lastSegment)) {
                     $_GET["id"] = (int) $lastSegment;
                 }
-                // dd($_GET);
 
                 // Run the request process
                 $page = $resolved["page"];
@@ -170,7 +169,7 @@ $handler = static function () use ($loader, $router, $models, $privateNetwork) {
     } finally {
         // STABILITY KEY: Always clear the identity at the end of the request
         // Whatever happens (error/success), the memory is cleared
-        \App\Core\Auth\Identity::clear();
+        Identity::clear();
     }
 };
 
