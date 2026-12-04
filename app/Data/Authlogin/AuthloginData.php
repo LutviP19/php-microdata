@@ -104,6 +104,7 @@ class AuthloginData extends AuthloginStruct
             // $pass = $hash->makePassword($password);
             // dd($pass);
             if ($hash->matchPassword($password, $user->password)) {
+                $user->uniqid = \encryptData($password);
                 unset($user->password);
                 return $user;
             }
@@ -203,7 +204,7 @@ class AuthloginData extends AuthloginStruct
             }
             // dd($authToken, true);
 
-            $sessionData['authToken'] = $authToken ?? null;            
+            $sessionData['authToken'] = $authToken ?? null;
 
             // Cache refresh Token
             if (!is_null($sessionData['authToken']) && isset($sessionData['authToken']['refresh_token'])) {

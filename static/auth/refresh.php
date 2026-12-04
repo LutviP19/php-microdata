@@ -20,16 +20,20 @@ if(!in_array($requestMethod, $allowMethod)) {
 }
 
 // Get refresh token from req or cookie
-$tokenFromCookie = Cookie::get('user_id');
-$refreshToken = $_POST['refresh_token'] ?? $_REQUEST['refresh_token'] ?? decryptData($tokenFromCookie);
+$tokenFromCookie = decryptData(Cookie::get('user_id')) ?? '';
+$tokenFromCache = cacheContent('get', '*'. $tokenFromCookie .'*')[$tokenFromCookie] ?? '';
+$refreshToken = $_POST['refresh_token'] ?? $_REQUEST['refresh_token'] ?? $tokenFromCache;
 // dd($refreshToken);
+
+$password = !is_null(decryptData($_POST['password'])) ? decryptData($_POST['password']) : $_POST['password'];
+// dd($password);
 
 // auth_refresh RestAPI
 $singleTask = App::externalApi('auth_refresh', [
     'body' => json_encode([
                 'email' => $_POST['email'],
-                'password' => $_POST['password'],
-                'refresh_token' => $refreshToken,
+                'password' => (string) $password,
+                'refresh_token' => (string) $refreshToken,
                 // List Events should be run
                 'calledEvents' => ['order.created', 'order.payment', 'order.notif']
             ])

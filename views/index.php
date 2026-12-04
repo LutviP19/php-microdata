@@ -14,15 +14,31 @@ use App\Core\Auth\Identity;
 
 // $userSession = getAuthSession();
 $userSession = Identity::get();
+// dd($_SESSION);
+// dd($userSession);
+
 $bearerToken = getBearerToken() ?? getIdentityToken() ?? '';
 $name = $userSession['name'] ?? Identity::get('name') ?? 'Demo User';
-
-// dd($userSession);
 // dd($bearerToken);
 
 $headers = [
     'X-API-KEY'     => str_replace('base64:', '', (string) config('api.key')),
     'Authorization' => 'Bearer ' . (string) ($bearerToken ?? ''),
+];
+
+// Data from the current authenticated request/session
+$accessToken  = (string) (getIdentityToken('access_token') ?? '');
+$refreshToken = (string) (getIdentityToken('refresh_token') ?? '');
+$expiresInSec = (int) config('session.exptime', 7200);
+$expiresAtMs  = (int) (time() + $expiresInSec) * 1000;
+
+$authInitPayload = [
+    'email'        => $userSession['email'],
+    'uniqid'       => $userSession['uniqid'],
+    'apiKey'       => str_replace('base64:', '', (string) config('api.key')),
+    'accessToken'  => $accessToken,
+    'refreshToken' => $refreshToken,
+    'expiresAtMs'  => $expiresAtMs,
 ];
 ?>
 <!DOCTYPE html>
@@ -35,6 +51,13 @@ $headers = [
     <script src="<?= asset('js/tailwindcss.js'); ?>"></script>
     <script defer src="<?= asset('js/alpinejs-cdn.min.js'); ?>"></script>
     <script src="<?= asset('js/htmx.min.js'); ?>"></script>
+
+    <script>
+    window.__authStore = <?= json_encode(
+        $authInitPayload,
+        JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+    ) ?>;
+    </script>
 
     <style>
         [x-cloak] { display: none !important; }

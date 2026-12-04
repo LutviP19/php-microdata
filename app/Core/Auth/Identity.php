@@ -24,9 +24,8 @@ class Identity
             $_SESSION = [];
         }
 
-        // Set session from cache
-        $expTime = config("session.exptime", 7200);
-        $cacheDataRedis = isset($_COOKIE[config("session.sess_name")]) ? (cacheContent('get', '*'. $_COOKIE[config("session.sess_name")] .'*', $expTime) ?? []) : [];
+        // Get session from cache
+        $cacheDataRedis = isset($_COOKIE[config("session.sess_name")]) ? (cacheContent('get', '*'. $_COOKIE[config("session.sess_name")] .'*') ?? []) : [];
         $cacheData = [];
         foreach($cacheDataRedis as $key => $value) {
             $parts = explode(':', $key);
