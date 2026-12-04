@@ -1,15 +1,29 @@
 <?php 
 use App\Core\Auth\Identity;
 
-$name = Identity::get('name') ?? 'Demo User';
+// dd($userData);
 
+// dd(Identity::get());
 // dd(decryptData(Identity::get('user_id')));
 // dd(Identity::get('uid'));
-// dd(Identity::get('tokenAuth'));
+// dd(Identity::get('authToken'));
 // dd(Identity::get('fingerprint'));
 // dd(Identity::get('name'));
 // dd(Identity::get());
 // dd($_SESSION, true);
+
+// $userSession = getAuthSession();
+$userSession = Identity::get();
+$bearerToken = getBearerToken() ?? getIdentityToken() ?? '';
+$name = $userSession['name'] ?? Identity::get('name') ?? 'Demo User';
+
+// dd($userSession);
+// dd($bearerToken);
+
+$headers = [
+    'X-API-KEY'     => str_replace('base64:', '', (string) config('api.key')),
+    'Authorization' => 'Bearer ' . (string) ($bearerToken ?? ''),
+];
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -24,8 +38,7 @@ $name = Identity::get('name') ?? 'Demo User';
 
     <style>
         [x-cloak] { display: none !important; }
-    </style>
-    <style>
+
         /* 1. Desain Global Scrollbar untuk #main-content */
         #main-content::-webkit-scrollbar {
             width: 6px;
@@ -61,7 +74,7 @@ $name = Identity::get('name') ?? 'Demo User';
     </style>
 </head>
 <body 
-    hx-headers='{"X-API-KEY": "<?= str_replace('base64:', '', config('api.key')) ?>"}' 
+    hx-headers='<?= htmlspecialchars((string) json_encode($headers, JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8') ?>' 
     class="bg-gray-900 text-gray-100 font-sans antialiased overflow-hidden" 
     x-data="{ sidebarOpen: false, openLogout: false, userMenuOpen: false, activePage: '<?= $page ?>' }"
     @popstate.window="

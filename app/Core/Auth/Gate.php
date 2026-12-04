@@ -72,8 +72,7 @@ class Gate
      */
     public static function authorizeJwt(?string $requiredPermission = null, ?string $secret = null): ?array
     {
-        $headers = getallheaders();
-        $authHeader = $headers["Authorization"] ?? ($headers["authorization"] ?? "");
+        $authHeader = getBearerToken() ?? getIdentityToken();
 
         if (is_string($authHeader) && $authHeader === '') {
             self::unauthorized_response("Invalid token.");
@@ -119,8 +118,7 @@ class Gate
      */
     public static function authorizeSodium(?string $requiredPermission = null, ?string $hexKey = null): ?array
     {
-        $headers = getallheaders();
-        $authHeader = $headers["Authorization"] ?? ($headers["authorization"] ?? "");
+        $authHeader = getBearerToken() ?? getIdentityToken();
 
         if (is_string($authHeader) && $authHeader === '') {
             self::unauthorized_response("Invalid token.");
@@ -236,7 +234,7 @@ class Gate
      */
     public static function authorizeSodiumV4(?string $requiredPermission = null, ?string $pubKey = null): ?array
     {
-        $token = getBearerToken();
+        $token = getBearerToken() ?? getIdentityToken();
         if (!$token) {
             self::unauthorized_response("Invalid token.");
         }

@@ -9,6 +9,7 @@ namespace App\Models\v2;
 // use App\Core\Support\EncryptDecrypt;
 // use App\Core\Support\Session;
 use App\Core\Auth\Gate;
+use App\Core\Auth\Identity;
 use App\Data\Dashboard\v2\{DashboardData, StatsData, EmployeeData};
 use App\Core\Database\ConnectionV2 as Connection; // Uncomment to use custom DB connection
 use PDO;
@@ -25,14 +26,14 @@ class DashboardModel
 
     public function __construct(?PDO $pdo = null)
     {
-        // // TokenAuth Validation
+        // // authToken Validation
         // Gate::authorizeSodiumV4();
 
         // Use Default connection
         $this->conn = $pdo ?? Connection::make(config('default_db'));
 
         // Get Session data
-        $this->userData = getAuthSession();
+        $this->userData = Identity::get() ?? getAuthSession();
         // dd($this->userData, true);
     }
 

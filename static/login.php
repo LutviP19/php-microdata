@@ -9,7 +9,7 @@
     <script src="<?= asset('js/htmx.min.js'); ?>"></script>
     <script defer src="<?= asset('js/alpinejs-cdn.min.js'); ?>"></script>
     <script src="<?= asset('js/tailwindcss.js'); ?>"></script>
-    
+
     <style>
         [x-cloak] { display: none !important; }
         .htmx-indicator { display: none; }
@@ -65,9 +65,26 @@
                                 this.errorMessage = xhr.responseText || 'Terjadi kesalahan pada sistem.';
                             }
                         } else {
+
+                            let res = JSON.parse(xhr.responseText);
+
+                            // Login sukses: ambil access_token & refresh_token dari res.data.token
+                            const tokenData = res?.data?.token ?? {};
+                            const accessToken = tokenData.access_token ?? '';
+                            const refreshToken = tokenData.refresh_token ?? '';
+
+                            window.__authToken = {
+                                accessToken,
+                                refreshToken,
+                                account: res?.data?.account ?? null,
+                            };
+                            //console.log(accessToken);
+
                             this.showError = false;
                             this.errorTitle = '';
                             this.errorMessage = '';
+
+                            
                             window.location.href = '/dashboard';
                         }
                     }
@@ -138,5 +155,16 @@
 
     </div>
 
+    <script>
+    // document.body.addEventListener('htmx:configRequest', (event) => {
+    document.body.addEventListener('htmx:configRequest', function(event) {
+        const path = event.detail.path || '';
+        const token = window.__authToken?.accessToken || '';
+        
+        if (token) {
+            event.detail.headers['Authorization'] = `Bearer ${token}`;
+        }
+    });
+    </script>
 </body>
 </html>

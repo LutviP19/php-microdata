@@ -168,7 +168,7 @@ class AuthloginData extends AuthloginStruct
         $sessionData['authId'] = generateUlid();
 
         // initAuthToken
-        $tokenAuth = "";
+        $authToken = "";
         if ($this->activeClientMiddleware) {
             // Persistence Session in
             $this->sessionId = session_create_id('pmdapi-');
@@ -196,21 +196,21 @@ class AuthloginData extends AuthloginStruct
             if ($isRefresh) {
                 // delCache(sessionKeyFormat($userId));
                 $refreshToken = $_POST['refresh_token'];
-                $tokenAuth = Gate::refreshSodiumAuthV4($refreshToken, $tokenData);
+                $authToken = Gate::refreshSodiumAuthV4($refreshToken, $tokenData);
             } else {
                 $authV4->setExpiration($expToken, $expTokenRefresh);
-                $tokenAuth = $authV4->generateToken($tokenData);
+                $authToken = $authV4->generateToken($tokenData);
             }
-            // dd($tokenAuth, true);
+            // dd($authToken, true);
 
-            $sessionData['tokenAuth'] = $tokenAuth ?? null;            
+            $sessionData['authToken'] = $authToken ?? null;            
 
             // Cache refresh Token
-            if (!is_null($sessionData['tokenAuth']) && isset($sessionData['tokenAuth']['refresh_token'])) {
+            if (!is_null($sessionData['authToken']) && isset($sessionData['authToken']['refresh_token'])) {
                 $refreshTokenTimeout = days_to_seconds($expTokenRefresh);
                 $prefixKeyRefreshToken = "refresh_token:{$userId}:".$this->sessionId;
                 delCache("refresh_token:{$userId}*");
-                cacheContent('set', $prefixKeyRefreshToken, $sessionData['tokenAuth']['refresh_token'], $refreshTokenTimeout);
+                cacheContent('set', $prefixKeyRefreshToken, $sessionData['authToken']['refresh_token'], $refreshTokenTimeout);
             }
 
             foreach ($sessionData as $sKey => $sVal) {
@@ -225,10 +225,10 @@ class AuthloginData extends AuthloginStruct
             delCache(sessionKeyFormat($userId));
             cacheContent('set', $prefixKey, $_SESSION, config('session.exptime'));
             // dd($_SESSION, true);
-            // dd(Session::get('tokenAuth'), true);
+            // dd(Session::get('authToken'), true);
         }
 
-        return $tokenAuth;
+        return $authToken;
     }
 
 }

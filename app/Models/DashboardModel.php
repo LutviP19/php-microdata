@@ -6,20 +6,32 @@
 namespace App\Models;
 
 
+use App\Core\Auth\Gate;
+use App\Core\Auth\Identity;
 use App\Core\Support\EncryptDecrypt;
 use App\Core\Support\Session;
 use App\Data\Dashboard\{DashboardData, StatsData, EmployeeData, SalaryData};
 use App\Core\Database\Connection;
+use PDO;
 
 
 class DashboardModel extends DashboardData
 {
 
+    private ?array $userData = [];
+
     public function __construct(?PDO $pdo = null)
     {
+        // authToken Validation
+        Gate::authorizeSodiumV4();
+
         // Use Default connection
         $conn = $pdo ?? Connection::make();
         parent::__construct($conn);
+
+        // Get Session data
+        // $this->userData = getAuthSession() ?? Identity::get();
+        $this->userData = getAuthSession();
     }
 
     public function index(?array $request = [])
@@ -70,12 +82,13 @@ class DashboardModel extends DashboardData
             // 'result' => $result,
             'request' => $request,
             'table' => $this->table,
+            'userData'  => $this->userData,
             'title' => $request['title'] ?? 'Testing model',
             // 'stats_data' => $dataStats ?: null,
             'pagination_data' => $dataDashboard, // Ini mode cache
         ];
 
-        $data = [
+        $data = [            
             'data' => $modelA,
             'status' => $status ?? 200,
             'message' => $message ?? 'testing index',

@@ -376,7 +376,7 @@ $extraPayload = "ini data biner rahasia";
 // http://localhost:8000/testing?limit=150
 
 
-// Validasi TokenAuth
+// Validasi authToken
 Gate::authorizeSodiumV4();
 
 // dd(session_name());

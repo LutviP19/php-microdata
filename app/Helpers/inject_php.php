@@ -932,10 +932,15 @@ function safe_unserialize(mixed $data): mixed
     return $data;
 }
 
-function getAuthSession(?int $expTime = null)
+function getAuthSession(?int $expTime = null): ?array
 {
-    $expTime = $expTime ?? config("session.exptime", 7200);
-    return cacheContent('get', '*'. $_COOKIE[config("session.sess_name")] .'*', $expTime);
+    $isCookieExists = (\App\Core\Support\Cookie::has(config("session.sess_name")) && str_starts_with("pmdapi-", \App\Core\Support\Cookie::get(config("session.sess_name"))));
+    if($isCookieExists) {
+        $expTime = $expTime ?? config("session.exptime", 7200);
+        return cacheContent('get', '*'. \App\Core\Support\Cookie::get(config("session.sess_name")) .'*', $expTime);
+    }
+    
+    return null;
 }
 
 // --- Base64URL Encoding Functions ---
@@ -1634,6 +1639,22 @@ function getBearerToken(): ?string
     }
 
     return null;
+}
+
+/**
+ * Retrieve Token Bearer from Identity class
+ */
+function getIdentityToken(string $tokenType = 'access_token'): ?string
+{
+    $userData = \App\Core\Auth\Identity::get('authToken');
+    $authorizationToken = null;
+    // dd($userData);
+
+    if (isset($userData[$tokenType]) && in_array($tokenType, ['access_token', 'refresh_token'])) {
+        $authorizationToken = $userData[$tokenType];
+    }
+
+    return $authorizationToken;
 }
 
 function unauthorized_response(?string $msg = 'access'): void

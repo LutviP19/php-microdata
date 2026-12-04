@@ -28,7 +28,7 @@ class AuthLoginModel extends AuthloginData
         $requestMethod = $_SERVER["REQUEST_METHOD"];
         $ignoreMethod = ['POST'];
         if (!in_array($requestMethod, $ignoreMethod)) {
-            // Validate TokenAuth
+            // Validate authToken
             Gate::authorizeSodiumV4();
         }
         // End Middleware

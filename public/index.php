@@ -14,6 +14,7 @@ use App\Core\Support\Session;
 use App\Core\Support\Cookie;
 use App\Core\Auth\Identity;
 
+
 // Check Cookie
 if (!Cookie::has(config("session.sess_name"))) { 
 
@@ -100,7 +101,8 @@ if (!validateApiKey()) {
 }
 
 // Auth Session
-if (Cookie::has(config("session.sess_name"))) {
+$isCookieExists = (Cookie::has(config("session.sess_name")) && str_starts_with("pmdapi-", Cookie::get(config("session.sess_name"))));
+if ($isCookieExists) {
     // // Test Invalid IP
     // $_SESSION['IPaddress'] = '192.168.0.101';
 
@@ -142,6 +144,7 @@ include BASEPATH . "config/static-router.php";
 $router = require BASEPATH . "config/router.php";
 $models = require BASEPATH . "config/models.php";
 $loader = new \App\Core\Support\RecursiveModelLoader($models);
+// dd($models, true);
 
 // Check router.php (Main Route to Models)
 if (isset($router[$page])) {
