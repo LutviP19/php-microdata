@@ -393,7 +393,10 @@ $sampleResponse = [
     ],
 ];
 
-// $response = $idempotency->getSavedResponse($keyIdempotency, $sampleResponse);
+
+// // Clear Idempotency
+// $idempotency->unlock($keyIdempotency); // UnLock/Clear Form-ID($keyIdempotency)
+
 $check = $idempotency->check($keyIdempotency);
 // dd($check, true);
 
@@ -403,9 +406,9 @@ $idempotency->lock:
 	"http_code": 102,
 	"status": "PROCESSING",
 	"response": {
-		"message": "OK",
-		"statusCode": 201,
-		"title": "Idempotency Form",
+		"message": "Data Updated",
+		"statusCode": "201",
+		"title": "Idempotency Form - Update",
 		"data": {
 			"form_id": "myform"
 		}

@@ -167,9 +167,11 @@ class Idempotency
             return;
         }
 
+        $redisKeyLock = $this->keyPrefix . $key;
         $redisKey = $this->keyPrefix . 'res:' . $key;
 
         try {
+            $this->redis->del([$redisKeyLock]);
             $this->redis->del([$redisKey]);
         } catch (\Throwable $e) {
             // Fail-safe
