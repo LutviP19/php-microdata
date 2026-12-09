@@ -52,7 +52,7 @@ set_exception_handler(function (\Throwable $exception) {
     $logEntry .= "Location: $file on line $line\n";
     // $logEntry .= "Stack Trace:\n$trace\n";
     $logEntry .= str_repeat("-", 50); // Garis pemisah antar log
-    if(config('app.drbug')) {
+    if(config('app.debug')) {
         write_log($logEntry, "App.Core", "error", "app-error.log");
     }
 

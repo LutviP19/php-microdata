@@ -1269,13 +1269,13 @@ function slug($title, $separator = "-", $language = "en", $dictionary = ["@" => 
  * @return \Predis\Client|null Returns a Predis object on success, or null/exception on failure
  * @throws \Exception
  */
-function setupRedisConnection()
+function setupRedisConnection(array $config = [])
 {
-    $host     = (string) config('redis.cache.host');
-    $port     = (int)    config('redis.cache.port');
-    $username = config('redis.cache.username');
-    $password = config('redis.cache.password');
-    $database = (int)    config('redis.cache.database');
+    $host     = (string) isset($config['host']) ? $config['host'] : config('redis.cache.host');
+    $port     = (int)    isset($config['port']) ? $config['port'] : config('redis.cache.port');
+    $username = (string) isset($config['username']) ? $config['username'] : config('redis.cache.username');
+    $password = (string) isset($config['password']) ? $config['password'] : config('redis.cache.password');
+    $database = (int)    isset($config['database']) ? $config['database'] : config('redis.cache.database');
 
     $parameters = [
         'host'     => $host,
@@ -1284,10 +1284,10 @@ function setupRedisConnection()
     ];
 
     if (!is_null($username) && $username !== '') {
-        $parameters['username'] = (string)$username;
+        $parameters['username'] = (string) $username;
     }
     if (!is_null($password) && $password !== '') {
-        $parameters['password'] = (string)$password;
+        $parameters['password'] = (string) $password;
     }
 
     try {

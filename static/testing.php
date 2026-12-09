@@ -376,6 +376,79 @@ $extraPayload = "ini data biner rahasia";
 // http://localhost:8000/testing?limit=150
 
 
+
+// Idempotency
+use App\Core\Http\Middleware\Idempotency;
+
+
+$idempotency = new Idempotency(300);
+
+$keyIdempotency = 'myform';
+$sampleResponse = [
+    'message' => 'OK',
+    'statusCode' => 201,
+    'title' => 'Idempotency Form',
+    'data' => [
+        'form_id' => 'myform'
+    ],
+];
+
+// $response = $idempotency->getSavedResponse($keyIdempotency, $sampleResponse);
+$check = $idempotency->check($keyIdempotency);
+// dd($check, true);
+
+/*
+$idempotency->lock:
+{
+	"http_code": 102,
+	"status": "PROCESSING",
+	"response": {
+		"message": "OK",
+		"statusCode": 201,
+		"title": "Idempotency Form",
+		"data": {
+			"form_id": "myform"
+		}
+	}
+}
+
+
+getSavedResponse:
+{
+	"message": "OK",
+	"statusCode": 201,
+	"title": "Idempotency Form",
+	"data": {
+		"form_id": "myform"
+	}
+}
+*/
+
+// $statusCode = $check['http_code']; // 404 || 200 || setter statusCode
+$statusSubmit = $check['status']; // NOT_FOUND || PROCESSING || COMPLETED
+// $statusResponse = $check['response']; // [] 
+// dd($statusSubmit);
+
+if ($statusSubmit === 'NOT_FOUND') { // First Submit
+    $idempotency->lock($keyIdempotency); // Lock Form-ID($keyIdempotency)    
+    $check = $idempotency->check($keyIdempotency); // Get latest status
+
+    // Simulation Save/Update data
+    $response = array_merge($sampleResponse, ['message' => 'Data Updated', 'statusCode' => '201', 'title' => 'Idempotency Form - Update']);
+    $data = array_merge($check, ['http_code' => 102, 'response' => $response]);
+
+    $idempotency->saveResponse($keyIdempotency, $response); // Save Response 
+    dd($data, true);
+}
+
+// Auto Save Response 
+$response = $idempotency->getSavedResponse($keyIdempotency, $sampleResponse);
+dd($response, true);
+
+// ====== End-Idempotency
+
+
+
 // Validasi authToken
 Gate::authorizeSodiumV4();
 
