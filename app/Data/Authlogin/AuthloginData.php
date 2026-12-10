@@ -140,21 +140,14 @@ class AuthloginData extends AuthloginStruct
         }
 
         // delete cache by userId
-        // delCache("client_token:{$userId}");
         delCache("user_abilities:{$userId}");
 
-        // $validateClient = new \App\Core\Security\Middleware\ValidateClient($userId);
-        // $clientToken = $validateClient->getToken();
-        // $clientTokenGen = $validateClient->generateToken();
+        // Validate Client
+        $validateClient = new \App\Core\Http\Middleware\ValidateClient($userId);
+        $validateClient->delToken();
+        $clientToken = $validateClient->generateToken();
 
-        // $sessionData['client_token'] = $clientTokenGen;
-
-        // Delete session cache in Redis
-        $clientToken = generateRandomString();
-
-        // if (false === $validateClient->matchToken($clientTokenGen)) {
-        //     return false;
-        // }
+        $sessionData['client_token'] = $clientToken;
 
         // Set Basic Sessions
         // dd(config("session.encrypt"));
@@ -172,10 +165,12 @@ class AuthloginData extends AuthloginStruct
         $authToken = "";
         if ($this->activeClientMiddleware) {
             // Persistence Session in
+            $fingerprint = get_device_fingerprint(!config('app.debug'), $userId);
             $this->sessionId = session_create_id('pmdapi-');
             $prefixKey = sessionKeyFormat($userId, $this->sessionId);
             $sessionData['sessionKeyApi'] = $prefixKey;
             $sessionData['sessionId'] = $this->sessionId;
+            $sessionData['fingerprint'] = $fingerprint;
 
             // Generate token
             $now = time();
@@ -187,9 +182,9 @@ class AuthloginData extends AuthloginStruct
                 'uid' => $userId,
                 'jti' => $this->sessionId,
                 // 'role' => $payload['role'] ?? 'access_backend',
-                // "fingerprint" => get_device_fingerprint(true, $userId),
+                "fingerprint" => $fingerprint,
                 "iss" => "php-microdata.{$userId}",
-                // "aud" => config("app.url"),
+                "aud" => config("app.url"),
                 // "iat" => $now,
                 // // "user_permissions" => $user_permissions,
             ];

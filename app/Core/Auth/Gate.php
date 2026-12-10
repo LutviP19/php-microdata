@@ -275,9 +275,16 @@ class Gate
 
         // // Fingerprint - Strict Mode DeviceID
         // if (isset($userData["uid"]) && isset($userData["fingerprint"])) {
-        //     $fingerprint = get_device_fingerprint(false, $userData["uid"]);
-        //     if (!matchHashData($fingerprint, $userData["fingerprint"])) {
-        //         self::unauthorized_response("Session has expired please re-login.");
+        //     $devMode = config('app.debug');
+        //     $fingerprint = get_device_fingerprint(!$devMode, $userData["uid"]);
+        //     if(!$devMode) {                
+        //         if (!matchHashData($fingerprint, $userData["fingerprint"])) {
+        //             self::unauthorized_response("Session has expired please re-login.");
+        //         }
+        //     } else {
+        //         if($fingerprint !== $userData["fingerprint"]) {
+        //             self::unauthorized_response("Session has expired please re-login.");
+        //         }
         //     }
         // }
         // // dd($userData, true);

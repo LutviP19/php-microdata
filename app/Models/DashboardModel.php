@@ -30,8 +30,8 @@ class DashboardModel extends DashboardData
         parent::__construct($conn);
 
         // Get Session data
-        // $this->userData = getAuthSession() ?? Identity::get();
-        $this->userData = getAuthSession();
+        $this->userData = getAuthSession() ?? Identity::get();
+        // $this->userData = getAuthSession();
     }
 
     public function index(?array $request = [])

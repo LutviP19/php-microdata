@@ -51,7 +51,8 @@ class AuthData extends AuthStruct {
      * @param  mixed $selectCols
      * @return void
      */
-    public function getAllData($id = null, $selectCols = '*') {
+    public function getAllData($id = null, $selectCols = '*') 
+    {
         if(!is_null($id)) {
             // Logic to getUserProfile
             return static::select($selectCols)->where(static::$primaryKey, '=', $id)->limit(10)->get();
@@ -60,7 +61,8 @@ class AuthData extends AuthStruct {
         return static::select($selectCols)->limit(10)->get();
     }
 
-    public function seed() {        
+    public function seed() 
+    {        
         $permissions = [
             [1, 'Create Asset', 'asset-create'],
             [2, 'View Asset', 'asset-view'],
@@ -78,7 +80,8 @@ class AuthData extends AuthStruct {
     /**
      * Seeder Dinamis di PHP
      */
-    public function syncPermissions(array $data) {
+    public function syncPermissions(array $data) 
+    {
         foreach ($data as $item) {
             $sql = "INSERT INTO `permissions` (`id`, `name`, `slug`, `created_at`) 
                     VALUES (?, ?, ?, NOW())
@@ -91,7 +94,8 @@ class AuthData extends AuthStruct {
     /**
      * Mendapatkan semua permission user di group tertentu
      */
-    public function getPermissions($userId, $groupId) {
+    public function getPermissions($userId, $groupId) 
+    {
         $sql = "SELECT permission_slug 
                 FROM v_user_permissions 
                 WHERE user_id = ? 
@@ -101,5 +105,39 @@ class AuthData extends AuthStruct {
         return array_column($result, 'permission_slug');
     }
 
+
+    public static function getClientId($id, $columnId = 'ulid'): ?string
+    {
+        $data = static::select(['client_token'])
+                ->where($columnId, '=', $id)
+                ->whereAnd('status', '=', 1)
+                ->first();
+
+        if ($data) {
+            $client_token = $data->client_token;
+            
+            // Set New Token
+            if(is_null($client_token)  || $client_token === '') {
+                return static::updateClientToken($id, $columnId);
+            }
+
+            return $client_token;
+        }
+
+        return null;
+    }
     
+    public static function updateClientToken($id, $columnId = 'ulid'): ?string
+    {
+        $newToken = generateRandomString(64, true);
+
+        static::$primaryKey = $columnId;
+        $update = static::updateById($id, ['client_token' => $newToken]);
+
+        if ($update > 0) {
+            return $newToken;
+        } else {
+            return null;
+        }
+    }
 }

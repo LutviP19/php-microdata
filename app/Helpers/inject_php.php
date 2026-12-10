@@ -1121,11 +1121,12 @@ function cleanSodiumPayload(array $payload, string $type): array
  * @param bool $is hash If true, returns MD5 hash (32 characters).
  * @return string
  */
-function get_device_fingerprint(bool $is_hash = true, string|int|null $extra = ''): string
+function get_device_fingerprint(bool $is_hash = true, array|string|int|null $extra = ''): string
 {
     // Combine Platform + UA + IP (Optional: add IP to make it tighter)
     $fingerprint = get_short_ua() . "_" . clientIP();
-    if ($extra !== null && (string) $extra !== '') {
+    if (! empty($extra) || ! is_null($extra) || (string) $extra !== '') {
+        $extra =  is_array($extra) ? join("_", $extra) : $extra;
         $fingerprint = $fingerprint . "_" . $extra;
     }
 
@@ -1331,7 +1332,7 @@ function getDataFromRedis($id, $prefix = null)
     return [];
 }
 
-function delDataFromRedis($id, $prefix = null, $db = null, $force = false)
+function delDataFromRedis($id, $prefix = null, $force = false, $db = null)
 {
     if (empty($id)) {
         return;

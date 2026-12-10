@@ -136,7 +136,6 @@ class Idempotency
         }
 
         $redisKey = $this->keyPrefix . 'res:' . $key;
-        $this->ttl = $ttl ?? $this->ttl;
 
         try {
             $data = $this->redis->get($redisKey);

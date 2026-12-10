@@ -10,6 +10,7 @@
 namespace App\Core\Auth;
 
 use App\Core\Support\Session;
+use App\Core\Auth\Identity;
 use Exception;
 
 class SodiumAuthV4
@@ -154,8 +155,8 @@ class SodiumAuthV4
     public function setDefaultPayload(?array $payload = [], string $type = 'access'): array
     {
         $now = time();
-        $authId = Session::get("authId") ?: generateUlid();
-        $uid = $payload['uid'] ?? Session::get("uid");
+        $authId = (Session::get("authId") ?? Identity::get("authId")) ?: generateUlid();
+        $uid = $payload['uid'] ?? Session::get("uid") ?? Identity::get("uid");
         // $user_permissions = cacheContent('get', "user_abilities:{$uid}");
         // dd($authId);
 
@@ -170,7 +171,7 @@ class SodiumAuthV4
             "uid" => $uid,
             "jti" => $authId,
             'role' => 'access_backend',
-            "fingerprint" => get_device_fingerprint(true, $uid),
+            "fingerprint" => get_device_fingerprint(!config('app.debug'), $uid),
             "iat" => $now,
             "iss" => "php-microdata",
             "aud" => config("app.url"),

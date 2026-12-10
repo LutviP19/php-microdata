@@ -376,6 +376,24 @@ $extraPayload = "ini data biner rahasia";
 // http://localhost:8000/testing?limit=150
 
 
+// Validate Client
+use App\Core\Http\Middleware\ValidateClient;
+
+$uid = '01M7HAKQHW04F3DRC8VK1Y92CJ'; // only Owner can access
+$validateClient = new ValidateClient($uid);
+
+// Clear Token
+$validateClient->delToken();
+
+// Generate and Validate Token
+$client_token = $validateClient->generateToken();
+$validClient = $validateClient->matchToken($client_token);
+
+dd($validClient);
+// dd($client_token);
+
+// ========= End-Validate Client
+
 
 // Idempotency
 use App\Core\Http\Middleware\Idempotency;
