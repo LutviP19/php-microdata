@@ -18,7 +18,7 @@
 <div class="max-w-4xl mx-auto pb-8">
     <header class="mb-2">
         <h1 class="text-3xl font-bold">System Monitoring</h1>
-        <p class="text-gray-400 mt-2">Memantau status sistem secara real-time.</p>
+        <p class="text-gray-400 mt-2">Monitor system status in real-time.</p>
     </header>
 
     <div class="space-y-4 mb-5">
@@ -31,7 +31,8 @@
             </div>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+        <div id="service-status-grid" 
+            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
             hx-get="<?= url('service-status'); ?>"
             hx-trigger="load, every 10s"
             hx-indicator="#status-spinner"
@@ -39,7 +40,7 @@
             
             <script>document.addEventListener('DOMContentLoaded', () => htmx.trigger('#status-spinner', 'load'));</script>
             
-            <p class="text-gray-500 text-sm animate-pulse">Memuat metrik sistem...</p>
+            <p class="text-gray-500 text-sm animate-pulse">Loading system metrics...</p>
         </div>
     </div>
 
@@ -67,11 +68,11 @@
         </div>
 
         <div id="log-container" hx-get="<?= url('get_logs'); ?>" hx-trigger="load, every 65s" hx-swap="innerHTML"
-            hx-on::after-settle="this.scrollTo({top: this.scrollHeight, behavior: 'smooth'}); appendCursor(this);"
+            hx-on::after-settle="this.scrollTo({top: this.scrollHeight, behavior: 'auto'}); appendCursor(this);"
             class="h-96 overflow-y-auto p-4 font-mono text-xs md:text-sm text-green-400 leading-none space-y-0.5 bg-black/90 border border-gray-800 shadow-inner">
             <div class="flex items-center space-x-2">
                 <span class="animate-pulse inline-block w-2 h-2 bg-green-500 rounded-full"></span>
-                <span>Menghubungkan ke stream server...</span>
+                <span>Connecting to a stream server...</span>
                 <span class="terminal-cursor"></span>
             </div>
         </div>
@@ -83,18 +84,18 @@
     </div>
 </div>
 <script>
-    // Fungsi untuk memastikan kursor selalu ada di baris terakhir setelah HTMX update
+    // Function to ensure the cursor is always on the last line after HTMX update
     function appendCursor(el) {
-        // Hapus kursor lama jika ada
+        // Delete the old cursor if there is one
         const oldCursor = el.querySelector('.terminal-cursor');
         if (oldCursor) oldCursor.remove();
         
-        // Tambahkan kursor baru di akhir konten
+        // Add a new cursor at the end of the content
         const cursor = document.createElement('span');
         cursor.className = 'terminal-cursor';
         el.appendChild(cursor);
 
-        // PAKSA MENTOK: Scroll agar kursor ini terlihat di layar
-        cursor.scrollIntoView({ behavior: 'smooth', block: 'end' });
+        // FORCE STOP: Scroll to make this cursor visible on the screen
+        cursor.scrollIntoView({ behavior: 'auto', block: 'end' });
     }
 </script>

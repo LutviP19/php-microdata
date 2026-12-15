@@ -47,28 +47,28 @@
                             try {
                                 let res = JSON.parse(xhr.responseText);
                                 
-                                // Menangkap struktur error bertingkat (seperti errors.busy atau validation errors umum)
+                                // Capture nested error structures (such as errors.busy or general validation errors)
                                 this.errorTitle =  res.message;
                                 if (res.errors) {
                                     if (res.errors.busy && Array.isArray(res.errors.busy)) {
                                         this.errorMessage = res.errors.busy.join(', ');
                                     } else {
-                                        // Ambil array/pesan error pertama yang tersedia dari objek errors
+                                        // Retrieve the first available array/error messages from the errors object
                                         let firstKey = Object.keys(res.errors)[0];
                                         let errVal = res.errors[firstKey];
                                         this.errorMessage = Array.isArray(errVal) ? errVal.join(', ') : errVal;
                                     }
                                 } else {
-                                    this.errorMessage = res.message || 'Terjadi kesalahan pada server.';
+                                    this.errorMessage = res.message || 'An error occurred on the server.';
                                 }
                             } catch (e) {
-                                this.errorMessage = xhr.responseText || 'Terjadi kesalahan pada sistem.';
+                                this.errorMessage = xhr.responseText || 'An error occurred in the system.';
                             }
                         } else {
 
                             let res = JSON.parse(xhr.responseText);
 
-                            // Login sukses: ambil access_token & refresh_token dari res.data.token
+                            // Successful login: retrieve access token and refresh token from res.data.token
                             const tokenData = res?.data?.token ?? {};
                             const accessToken = tokenData.access_token ?? '';
                             const refreshToken = tokenData.refresh_token ?? '';
@@ -96,18 +96,18 @@
                 @htmx:after-request="handleError(event)"
                 class="space-y-5">
 
-                    <!-- Container untuk menampilkan pesan error respons dari server -->
+                    <!-- Container to display response error messages from the server -->
                     <div id="result" 
                         x-show="showError" 
                         x-cloak
                         class="mb-6 p-4 rounded-xl bg-red-950/40 border border-red-800/60 text-red-400 text-sm flex items-start space-x-3 shadow-lg shadow-red-950/20 backdrop-blur-sm transition-all duration-300">
                         
-                        <!-- Ikon Peringatan -->
+                        <!-- Warning Icon -->
                         <svg class="w-5 h-5 mt-0.5 shrink-0 text-red-500" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clip-rule="evenodd"></path>
                         </svg>
 
-                        <!-- Teks Pesan Error -->
+                        <!-- Error Message Text -->
                         <div class="flex-1 space-y-1">
                             <p class="font-semibold tracking-wide text-red-300" x-text="errorTitle"></p>
                             <p class="text-red-400/90 leading-relaxed" x-text="errorMessage"></p>
@@ -156,9 +156,8 @@
     </div>
 
     <script>
-    // document.body.addEventListener('htmx:configRequest', (event) => {
     document.body.addEventListener('htmx:configRequest', function(event) {
-        const path = event.detail.path || '';
+        // const path = event.detail.path || '';
         const token = window.__authToken?.accessToken || '';
         
         if (token) {

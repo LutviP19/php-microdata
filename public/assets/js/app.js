@@ -83,8 +83,8 @@ async function refreshAccessToken() {
     return nextAccess;
 }
 
-const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes of no activity = idle
-const IDLE_LOCKED_MS = 15 * 60 * 1000; // 15 minutes of no activity = locked
+const IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 10 minutes of no activity = idle
+const IDLE_LOCKED_MS = 8 * 60 * 1000; // 15 minutes of no activity = locked
 const LOCK_SCREEN_URL = '/lock-screen';
 
 let refreshTimerId = null;
@@ -176,12 +176,12 @@ function stopLockScreenTimer() {
 function scheduleNextRefresh() {
     stopRefreshTimer();
     
-    if (document.hidden) return;    
+    if (document.hidden) return;
     if ((Date.now() - lastActivityAt) >= IDLE_TIMEOUT_MS) return;
 
     refreshTimerId = setTimeout(() => {
-        if (document.hidden || (Date.now() - lastActivityAt) >= IDLE_TIMEOUT_MS) {
-            stopRefreshTimer();
+        if (document.hidden || isRedirectingToLockScreen || (Date.now() - lastActivityAt) >= IDLE_TIMEOUT_MS) {
+            
             return;
         }
 
