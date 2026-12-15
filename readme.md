@@ -27,6 +27,7 @@ Build your micro system with PHP8 and FFi support, ready to up and running with 
 
 ### Screenshots
 ![Login](public/Screenshot-login.png) 
+![LockScreen](public/Screenshot-lock-screen.png) 
 ![Dashboard](public/Screenshot-dashboard.png) 
 
 ### Framework Concept and Specifications

@@ -109,15 +109,16 @@ class AuthLoginModel extends AuthloginData
     public function store(?array $request = [])
     {
         // Middleware
-        $rateId = isset($request['refresh_token']) ? 'refresh_AuthLoginModel' : 'store_AuthLoginModel';
-        setRatelimiter($rateId, 600, 5);
+        $email = $request['email'] ?? $_POST['email'] ?? $_REQUEST['email'];
+        $isRefresh = (isset($request['refresh_token']) || isset($_POST['refresh_token']) || isset($_REQUEST['refresh_token']));
+        $rateId = $isRefresh ? 'refresh_AuthLoginModel' : 'store_AuthLoginModel';
+        setRatelimiter("{$rateId}-{$email}", 600, $isRefresh ? 7 : 5);
 
         // Set model Data
         $modelData = new AuthloginData();
         $headers = [];
         $token = null;
-
-        $email = $request['email'];
+        
         $password = $request['password'];
         $callback = $modelData->checkCredentials($email ?? null, $password ?? null);
 
@@ -125,11 +126,11 @@ class AuthLoginModel extends AuthloginData
             $modelA = [
                 'errors' => [
                     'status' => 401,
-                    'message' => 'Invalid Credentials!'
+                    'message' => 'Invalid Credentials!, store data.'
                 ]
             ];
         } else {
-            $token = $this->setLoginSession($callback, isset($_REQUEST['refresh_token']));
+            $token = $this->setLoginSession($callback, $isRefresh);
 
             if (!is_null($token) && Session::has('uid') && Session::get('uid') === $callback->ulid) {
                 // Set cookie

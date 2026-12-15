@@ -25,6 +25,7 @@ $singleTask = App::externalApi('auth_login', [
     'body' => json_encode([
                 'email' => $_POST['email'],
                 'password' => $_POST['password'],
+                'fingerprint' => get_device_fingerprint(!config('app.debug')),
                 // List Events should be run
                 'calledEvents' => ['order.created', 'order.payment', 'order.notif']
             ])

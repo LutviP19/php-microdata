@@ -1,4 +1,4 @@
-<?php 
+<?php
 use App\Core\Auth\Identity;
 
 // dd($userData);
@@ -11,6 +11,10 @@ use App\Core\Auth\Identity;
 // dd(Identity::get('name'));
 // dd(Identity::get());
 // dd($_SESSION, true);
+
+$userId = Identity::get('uid');
+$fingerprint = get_device_fingerprint(!config('app.debug'), $userId);
+Identity::set(['fingerprint' => $fingerprint]);
 
 // $userSession = getAuthSession();
 $userSession = Identity::get();
@@ -35,6 +39,7 @@ $expiresAtMs  = (int) (time() + $expiresInSec) * 1000;
 $authInitPayload = [
     'email'        => $userSession['email'],
     'uniqid'       => $userSession['uniqid'],
+    'fingerprint'  => $userSession['fingerprint'],
     'apiKey'       => str_replace('base64:', '', (string) config('api.key')),
     'accessToken'  => $accessToken,
     'refreshToken' => $refreshToken,
@@ -242,10 +247,10 @@ $authInitPayload = [
 
         <main class="flex flex-col h-screen w-full overflow-hidden bg-gray-900">
             <div id="main-content" class="flex-1 p-6 pb-10 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent">
-                <?php 
+                <?php
                 $viewPath = views_path("partial/{$page}.php");
-                safelyIncludeFile($viewPath);
-                ?>
+safelyIncludeFile($viewPath);
+?>
             </div>
         </main>
     </div>

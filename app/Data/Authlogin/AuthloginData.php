@@ -104,7 +104,7 @@ class AuthloginData extends AuthloginStruct
             // $pass = $hash->makePassword($password);
             // dd($pass);
             if ($hash->matchPassword($password, $user->password)) {
-                $user->uniqid = \encryptData($password);
+                $user->uniqid = base64_encode(\encryptData($password));
                 unset($user->password);
                 return $user;
             }
@@ -165,7 +165,9 @@ class AuthloginData extends AuthloginStruct
         $authToken = "";
         if ($this->activeClientMiddleware) {
             // Persistence Session in
-            $fingerprint = get_device_fingerprint(!config('app.debug'), $userId);
+            $baseFingerprint = $_POST['fingerprint'] ?? $_REQUEST['fingerprint'] ?? get_device_fingerprint(!config('app.debug'));
+            $fingerprint = str_contains($baseFingerprint, $userId) ? $baseFingerprint : $baseFingerprint . "_{$userId}";
+
             $this->sessionId = session_create_id('pmdapi-');
             $prefixKey = sessionKeyFormat($userId, $this->sessionId);
             $sessionData['sessionKeyApi'] = $prefixKey;
@@ -188,6 +190,7 @@ class AuthloginData extends AuthloginStruct
                 // "iat" => $now,
                 // // "user_permissions" => $user_permissions,
             ];
+            // dd($tokenData, true);
             
             if ($isRefresh) {
                 // delCache(sessionKeyFormat($userId));
@@ -210,7 +213,7 @@ class AuthloginData extends AuthloginStruct
             }
 
             foreach ($sessionData as $sKey => $sVal) {
-                if (Session::has($sKey)) {
+                if ($sKey !== 'fingerprint' && Session::has($sKey)) {
                     continue;
                 }
 

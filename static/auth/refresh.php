@@ -1,4 +1,5 @@
-<?php 
+<?php
+
 declare(strict_types=1);
 
 /**
@@ -15,7 +16,7 @@ $start = microtime(true);
 $requestMethod = $_SERVER["REQUEST_METHOD"];
 $allowMethod = ['POST'];
 
-if(!in_array($requestMethod, $allowMethod)) {
+if (!in_array($requestMethod, $allowMethod)) {
     invalid_method_response();
 }
 
@@ -25,7 +26,9 @@ $tokenFromCache = cacheContent('get', '*'. $tokenFromCookie .'*')[$tokenFromCook
 $refreshToken = $_POST['refresh_token'] ?? $_REQUEST['refresh_token'] ?? $tokenFromCache;
 // dd($refreshToken);
 
-$password = !is_null(decryptData($_POST['password'])) ? decryptData($_POST['password']) : $_POST['password'];
+$encPassword = base64_decode($_POST['password']);
+$password = !is_null(decryptData($encPassword)) ? decryptData($encPassword) : $_POST['password'];
+$fingerprint = $_POST['fingerprint'] ?? $_REQUEST['fingerprint'] ?? get_device_fingerprint(!config('app.debug'));
 // dd($password);
 
 // auth_refresh RestAPI
@@ -33,6 +36,7 @@ $singleTask = App::externalApi('auth_refresh', [
     'body' => json_encode([
                 'email' => $_POST['email'],
                 'password' => (string) $password,
+                'fingerprint' => (string) $fingerprint,
                 'refresh_token' => (string) $refreshToken,
                 // List Events should be run
                 'calledEvents' => ['order.created', 'order.payment', 'order.notif']
@@ -51,12 +55,12 @@ if ($errors) {
     // $error = is_string($single['error']) ? [$single['error']] : $single['error'];
     $error = ["The server responds with an HTTP Status Code: {$statusCode}"];
     // dd($error);
-    
+
     json_response(null, $statusCode, "login_error", $error);
 }
 
 // Parsing REST-API responses
-if(!empty($data)) {
+if (!empty($data)) {
     $statusCode = $data['statusCode'] ?? $statusCode;
     $message = $data['message'] ?? "auth_login";
     $errors = $data['errors'] ?? $errors;
