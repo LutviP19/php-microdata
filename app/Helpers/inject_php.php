@@ -635,6 +635,26 @@ function hashData($value, $key = '', $mode = 'string')
     return \App\Core\Support\Hash::create($value, $key, $mode);
 }
 
+/**
+ * isBcryptHash function
+ * Bcrypt Single Hash Precision Detection (PHP 8.2+)
+ *
+ * @param string $value
+ * @return boolean
+ */
+function isBcryptHash(string $value): bool
+{
+    // Standard bcrypt format (60 characters):
+    // $[2aby]$[04-31]$[22-char salt][31-char hash]
+    if (!preg_match('/^\$2[aby]\$(?:0[4-9]|[12][0-9]|3[01])\$[A-Za-z0-9.\/]{53}$/', $value)) {
+        return false;
+    }
+
+    $info = password_get_info($value);
+
+    return ($info['algoName'] ?? null) === 'bcrypt';
+}
+
 function sessionKeyFormat($userId, $sessionId = '*'): string
 {
     return "session:" . ($userId ?? 'guest-'.\clientIP()) .":{$sessionId}";
@@ -959,6 +979,34 @@ function base64url_decode($data)
     }
 
     return base64_decode($data);
+}
+
+function isValidBase64(string $value, bool $allowWhitespace = false): bool
+{
+    if ($value === '') {
+        return false;
+    }
+
+    $candidate = $allowWhitespace
+        ? preg_replace('/\s+/', '', $value)
+        : $value;
+
+    if (!is_string($candidate) || $candidate === '') {
+        return false;
+    }
+
+    // The standard Base64 length is always a multiple of 4
+    if (strlen($candidate) % 4 !== 0) {
+        return false;
+    }
+
+    $decoded = base64_decode($candidate, true);
+    if ($decoded === false) {
+        return false;
+    }
+
+    // Make sure no illegal characters are overlooked when decoding
+    return base64_encode($decoded) === $candidate;
 }
 
 function checkSession()

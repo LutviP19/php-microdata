@@ -12,7 +12,7 @@ use App\Core\Auth\Identity;
 // dd(Identity::get());
 // dd($_SESSION, true);
 
-$userId = Identity::get('uid');
+$userId = Identity::get('uid') ;
 $fingerprint = get_device_fingerprint(!config('app.debug'), $userId);
 Identity::set(['fingerprint' => $fingerprint]);
 
@@ -20,10 +20,9 @@ $userSession = Identity::get();
 // dd($_SESSION);
 // dd($userSession);
 
-$email  = (string) $userSession['email'] ?? '';
+$email  = isset($userSession['email']) ? (string) $userSession['email'] : '';
 $refreshToken = (string) (getIdentityToken('refresh_token') ?? '');
 $loginUrl = function_exists('url') ? url('login') : '/login';
-
 
 if ($email === '' || $refreshToken === '') {
     if (!headers_sent()) {
@@ -266,7 +265,7 @@ if ($email === '' || $refreshToken === '') {
                     <?php else: ?>
                     <div>
                         <label for="unlock-key-box" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
-                            Kunci Buka Layar
+                            Password
                         </label>
                         <div class="relative">
                             <input id="unlock-key-box"

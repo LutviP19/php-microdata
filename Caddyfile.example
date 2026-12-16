@@ -67,6 +67,8 @@ http://localhost:8000 {
         Access-Control-Allow-Headers "Content-Type, X-Api-Key, HTTP_X_PMD_SIGNATURE,HTTP_X_PMD_TIMESTAMP, HX-Request, HX-Trigger, HX-Target, HX-Current-URL"
         Access-Control-Allow-Credentials "true"
         Vary Origin
+        -X-Powered-By
+        Server "PHP Microdata"
     }
 
     @options {

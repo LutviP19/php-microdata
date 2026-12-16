@@ -111,7 +111,7 @@ class AuthLoginModel extends AuthloginData
         // Middleware
         $email = $request['email'] ?? $_POST['email'] ?? $_REQUEST['email'];
         $isRefresh = (isset($request['refresh_token']) || isset($_POST['refresh_token']) || isset($_REQUEST['refresh_token']));
-        $rateId = [($isRefresh ? 'refresh_AuthLoginModel' : 'store_AuthLoginModel'), $email, $request['refresh_token']];
+        $rateId = [($isRefresh ? 'refresh_AuthLoginModel' : 'store_AuthLoginModel'), $email, $request['refresh_token'] ?? ''];
         setRatelimiter(join("-", $rateId), $isRefresh ? 600 : 300, $isRefresh ? 5 : 3);
 
         // Set model Data
@@ -120,7 +120,7 @@ class AuthLoginModel extends AuthloginData
         $token = null;
         
         $password = $request['password'];
-        $callback = $modelData->checkCredentials($email ?? null, $password ?? null);
+        $callback = $modelData->checkCredentials($email ?? null, $password ?? null, $isRefresh);
 
         if (false === $callback) {
             $modelA = [
@@ -147,11 +147,24 @@ class AuthLoginModel extends AuthloginData
                 $refreshTokenId = encryptData($refreshTokenKey);
 
                 if ($sessionId !== "") {
+                    // $headers = [
+                    //     'Set-Cookie' => [
+                    //         "{$sessionName}={$sessionId}; Max-Age={$sessionExp}; Path=/; SameSite=Lax; HttpOnly",
+                    //         "user_id={$refreshTokenId}; Max-Age={$refreshTokenTimeout}; Path=/; SameSite=Lax"
+                    //     ]
+                    // ];
+
+                    $setCookies = [
+                        "{$sessionName}={$sessionId}; Max-Age={$sessionExp}; Path=/; SameSite=Lax; HttpOnly",
+                    ];
+
+                    $hasRefreshTokenId = is_string($refreshTokenId) && trim($refreshTokenId) !== '';
+                    if ($hasRefreshTokenId) {
+                        $setCookies[] = "user_id={$refreshTokenId}; Max-Age={$refreshTokenTimeout}; Path=/; SameSite=Lax";
+                    }
+
                     $headers = [
-                        'Set-Cookie' => [
-                            "{$sessionName}={$sessionId}; Max-Age={$sessionExp}; Path=/; SameSite=Lax; HttpOnly",
-                            "user_id={$refreshTokenId}; Max-Age={$refreshTokenTimeout}; Path=/; SameSite=Lax"
-                        ]
+                        'Set-Cookie' => $setCookies,
                     ];
                 }
             }

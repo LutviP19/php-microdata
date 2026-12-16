@@ -79,18 +79,32 @@ class AuthloginData extends AuthloginStruct
     /**
      * checkCredentials
      */
-    public function checkCredentials(?string $email, ?string $password): mixed
+    public function checkCredentials(?string $email, ?string $password, $isRefresh = false): mixed
     {
-        if (empty($email) || empty($password)) {
+        $normalizedEmail = is_string($email) ? trim($email) : '';
+        $rawPassword = $password ?? '';
+
+        // Reject if the email is empty/only spaces, the email format is invalid, or the password is empty
+        if ($normalizedEmail === '' || $rawPassword === '') {
+            return false;
+        }
+
+        if (filter_var($normalizedEmail, FILTER_VALIDATE_EMAIL) === false) {
+            return false;
+        }
+
+        // Limit the maximum length to avoid excessive hashing load (DoS)
+        if (strlen($normalizedEmail) > 254 || strlen($rawPassword) > 4096) {
             return false;
         }
 
         $user = static::select(['id', 'ulid', 'name', 'email', 'password', 'client_token', 'current_team_id', 'profile_photo_path', 'first_name', 'last_name', 'default_url'])
-                ->where('email', '=', $email)
+                ->where('email', '=', $normalizedEmail)
                 ->whereAnd('status', '=', true)
                 ->first();
         // dd($user, true);
 
+        $isValid = false;
         if (!empty($user)) {
             // Check ULID - Create if not exists
             if (is_null($user->ulid)) {
@@ -98,19 +112,27 @@ class AuthloginData extends AuthloginStruct
                 static::$primaryKey = 'id'; // make sure primaryKey set to default: 'id'
                 static::updateById($user->id, ['ulid' => $newUlid]);
                 $user->ulid = $newUlid;
+            }            
+            
+            if ($isRefresh && isValidBase64($rawPassword) && $rawPassword === $user->client_token) {
+                $isValid = true;
+            } else {
+                $hash = new Hash();
+                // $pass = $hash->makePassword($rawPassword);
+                // dd($pass);
+                if ($hash->matchPassword($rawPassword, $user->password)) {
+                    $isValid = true;
+                }
             }
 
-            $hash = new Hash();
-            // $pass = $hash->makePassword($password);
-            // dd($pass);
-            if ($hash->matchPassword($password, $user->password)) {
-                $user->uniqid = base64_encode(\encryptData($password));
+            if (true === $isValid) {
+                $user->uniqid = base64_encode(\encryptData($rawPassword));
                 unset($user->password);
                 return $user;
             }
         }
 
-        return false;
+        return $isValid;
     }
 
     /**
@@ -145,7 +167,7 @@ class AuthloginData extends AuthloginStruct
         // Validate Client
         $validateClient = new \App\Core\Http\Middleware\ValidateClient($userId);
         $validateClient->delToken();
-        $clientToken = $validateClient->generateToken();
+        $clientToken = $validateClient->getToken();
 
         $sessionData['client_token'] = $clientToken;
 
@@ -187,7 +209,7 @@ class AuthloginData extends AuthloginStruct
                 'jti' => $this->sessionId,
                 // 'role' => $payload['role'] ?? 'access_backend',
                 "fingerprint" => $fingerprint,
-                "iss" => "php-microdata.{$userId}",
+                "iss" => "php-microdata.{$clientToken}",
                 "aud" => config("app.url"),
                 // "iat" => $now,
                 // // "user_permissions" => $user_permissions,

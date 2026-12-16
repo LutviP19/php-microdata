@@ -376,6 +376,34 @@ $extraPayload = "ini data biner rahasia";
 // http://localhost:8000/testing?limit=150
 
 
+// RememberMe
+
+use App\Core\Auth\RememberMe;
+use App\Core\Support\Cookie;
+
+$tokenFromCookie = decryptData(Cookie::get('user_id')) ?? null;
+// dd($tokenFromCookie);
+// $_REQUEST['remember_token'] = $tokenFromCookie;
+
+$remember = new RememberMe();
+// $remember = new RememberMe($tokenFromCookie, 'users', 'ulid'); // with custom params
+
+// $remember_token = $remember->getRefreshToken();
+// // $remember_parse_token = $remember->parseToken();
+// dd($remember_token);
+// // dd($remember_parse_token);
+// // dd($remember->rememberToken);
+
+$isEncrypted = true;
+$remember_token_valid = $remember->tokenIsValid($isEncrypted, $tokenFromCookie);
+$extract_token_valid = $remember->extractToken($remember_token_valid, $isEncrypted);
+// dd($remember_token_valid);
+dd($extract_token_valid, true);
+
+// ========= End-RememberMe
+
+
+
 // Validate Client
 use App\Core\Http\Middleware\ValidateClient;
 
