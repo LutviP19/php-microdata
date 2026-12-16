@@ -126,7 +126,8 @@ class AuthLoginModel extends AuthloginData
             $modelA = [
                 'errors' => [
                     'status' => 401,
-                    'message' => 'Invalid Credentials!, store data.'
+                    'message' => 'Invalid Credentials!',
+                    'auth' => 'Invalid email or password.'
                 ]
             ];
         } else {

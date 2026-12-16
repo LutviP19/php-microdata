@@ -65,6 +65,7 @@
     </form>
 
     <div x-show="saved" 
+         x-cloak 
          x-transition:enter="transition ease-out duration-300"
          x-transition:enter-start="translate-y-10 opacity-0"
          x-transition:enter-end="translate-y-0 opacity-100"

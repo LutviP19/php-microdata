@@ -26,8 +26,9 @@ $tokenFromCache = cacheContent('get', '*'. $tokenFromCookie .'*')[$tokenFromCook
 $refreshToken = $_POST['refresh_token'] ?? $_REQUEST['refresh_token'] ?? $tokenFromCache;
 // dd($refreshToken);
 
-$encPassword = base64_decode($_POST['password']);
-$password = !is_null(decryptData($encPassword)) ? decryptData($encPassword) : $_POST['password'];
+$inputPassword = $_POST['password'] ?? $_POST['pass_unlock_field'];
+$encPassword = base64_decode($inputPassword);
+$password = !is_null(decryptData($encPassword)) ? decryptData($encPassword) : $inputPassword;
 $fingerprint = $_POST['fingerprint'] ?? $_REQUEST['fingerprint'] ?? get_device_fingerprint(!config('app.debug'));
 // dd($password);
 

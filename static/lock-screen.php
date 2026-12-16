@@ -20,8 +20,19 @@ $userSession = Identity::get();
 // dd($_SESSION);
 // dd($userSession);
 
-$email  = (string) $userSession['email'];
+$email  = (string) $userSession['email'] ?? '';
 $refreshToken = (string) (getIdentityToken('refresh_token') ?? '');
+$loginUrl = function_exists('url') ? url('login') : '/login';
+
+
+if ($email === '' || $refreshToken === '') {
+    if (!headers_sent()) {
+        header('Location: ' . $loginUrl, true);
+    } else {
+        echo '<script>window.location.replace(' . json_encode($loginUrl) . ');</script>';
+    }
+    die;
+}
 ?>
 <!DOCTYPE html>
 <html lang="en" class="h-full">
@@ -34,6 +45,30 @@ $refreshToken = (string) (getIdentityToken('refresh_token') ?? '');
     <script src="<?= asset('js/htmx.min.js'); ?>"></script>
     <script defer src="<?= asset('js/alpinejs-cdn.min.js'); ?>"></script>
     <script src="<?= asset('js/tailwindcss.js'); ?>"></script>
+
+    <script>
+        (() => {
+            const AUTO_REFRESH_INTERVAL_MS = 60 * 1000; // 1 minute
+            let pendingReloadWhenVisible = false;
+
+            function reloadPageSafely() {
+                if (document.hidden) {
+                    pendingReloadWhenVisible = true;
+                    return;
+                }
+                window.location.reload();
+            }
+
+            setInterval(reloadPageSafely, AUTO_REFRESH_INTERVAL_MS);
+
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && pendingReloadWhenVisible) {
+                    pendingReloadWhenVisible = false;
+                    window.location.reload();
+                }
+            });
+        })();
+    </script>
 
     <style>
         [x-cloak] { display: none !important; }
@@ -69,8 +104,9 @@ $refreshToken = (string) (getIdentityToken('refresh_token') ?? '');
                         const xhr = evt.detail.xhr;
                         if (xhr.status !== 200 && xhr.status !== 201) {
 
-                            // Invalid Refresh Token
-                            if(xhr.status === 401) {
+                            // Invalid Refresh Token || Empty session
+                            const isSessionOrTokenInvalid = [401, 403, 406, 429].includes(xhr.status);
+                            if (isSessionOrTokenInvalid) {
                                 window.location.assign('/login');
                             }
 
@@ -186,12 +222,89 @@ $refreshToken = (string) (getIdentityToken('refresh_token') ?? '');
                         <input type="hidden" name="refresh_token" value="<?= $refreshToken; ?>" autocomplete="off" required />
                     </div>
 
+                    <?php if (config('app.debug')): ?>
                     <div>
-                        <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Password</label>
-                        <input type="password" name="password" autocomplete="new-password" required 
-                               class="w-full bg-black/50 border border-gray-700 rounded-xl px-4 py-3 text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
-                               placeholder="••••••••" />
+                        <label for="unlock-secret-input" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                            Password
+                        </label>
+                        <div class="relative">
+                            <input id="unlock-secret-input"
+                                type="password"
+                                name="password"
+                                autocomplete="new-password"
+                                autocorrect="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                data-lpignore="true"
+                                data-1p-ignore="true"
+                                data-bwignore="true"
+                                readonly
+                                required
+                                class="w-full bg-black/50 border border-gray-700 rounded-xl pl-4 pr-11 py-3 text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                                placeholder="••••••••"
+                                onfocus="this.removeAttribute('readonly');"
+                                onpointerdown="this.removeAttribute('readonly');" />
+
+                            <button type="button"
+                                    aria-label="Tampilkan password"
+                                    aria-pressed="false"
+                                    onclick="togglePasswordVisibility(this, 'unlock-secret-input')"
+                                    class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-300 focus:outline-none">
+                                <!-- Ikon Mata Terbuka (tampil saat mode password tersembunyi) -->
+                                <svg data-icon="show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <!-- Ikon Mata Tertutup (tampil saat mode teks terlihat) -->
+                                <svg data-icon="hide" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
+
+                    <?php else: ?>
+                    <div>
+                        <label for="unlock-key-box" class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+                            Kunci Buka Layar
+                        </label>
+                        <div class="relative">
+                            <input id="unlock-key-box"
+                                type="text"
+                                name="pass_unlock_field"
+                                autocomplete="off"
+                                autocorrect="off"
+                                autocapitalize="off"
+                                spellcheck="false"
+                                inputmode="text"
+                                data-lpignore="true"
+                                data-1p-ignore="true"
+                                data-bwignore="true"
+                                readonly
+                                required
+                                style="-webkit-text-security: disc;"
+                                class="w-full bg-black/50 border border-gray-700 rounded-xl pl-4 pr-11 py-3 text-white placeholder-gray-600 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+                                placeholder="••••••••"
+                                onfocus="unlockFieldReady(this);"
+                                onpointerdown="unlockFieldReady(this);" />
+
+                            <button type="button"
+                                    aria-label="Tampilkan input"
+                                    aria-pressed="false"
+                                    onclick="toggleSecretMask(this, 'unlock-key-box')"
+                                    class="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-200 focus:outline-none">
+                                <svg data-icon="show" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                                </svg>
+                                <svg data-icon="hide" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <?php endif; ?>
 
                     <button type="submit" 
                             class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-indigo-600/20 flex items-center justify-center">
@@ -222,6 +335,53 @@ $refreshToken = (string) (getIdentityToken('refresh_token') ?? '');
             event.detail.headers['Authorization'] = `Bearer ${token}`;
         }
     });
+
+    function unlockFieldReady(inputEl) {
+        if (!inputEl) return;
+        inputEl.removeAttribute('readonly');
+    }
+
+    function toggleSecretMask(buttonEl, inputId) {
+        const inputEl = document.getElementById(inputId);
+        if (!inputEl || !buttonEl) return;
+
+        unlockFieldReady(inputEl);
+
+        const isMasked = inputEl.style.webkitTextSecurity !== 'none';
+        inputEl.style.webkitTextSecurity = isMasked ? 'none' : 'disc';
+
+        buttonEl.setAttribute('aria-pressed', String(isMasked));
+        buttonEl.setAttribute('aria-label', isMasked ? 'Sembunyikan input' : 'Tampilkan input');
+
+        const showIcon = buttonEl.querySelector('[data-icon="show"]');
+        const hideIcon = buttonEl.querySelector('[data-icon="hide"]');
+
+        if (showIcon) showIcon.classList.toggle('hidden', isMasked);
+        if (hideIcon) hideIcon.classList.toggle('hidden', !isMasked);
+
+        inputEl.focus();
+    }
+
+    function togglePasswordVisibility(buttonEl, inputId) {
+        const inputEl = document.getElementById(inputId);
+        if (!inputEl || !buttonEl) return;
+
+        inputEl.removeAttribute('readonly');
+
+        const isRevealed = inputEl.type === 'text';
+        inputEl.type = isRevealed ? 'password' : 'text';
+
+        buttonEl.setAttribute('aria-pressed', String(!isRevealed));
+        buttonEl.setAttribute('aria-label', !isRevealed ? 'Sembunyikan password' : 'Tampilkan password');
+
+        const showIcon = buttonEl.querySelector('[data-icon="show"]');
+        const hideIcon = buttonEl.querySelector('[data-icon="hide"]');
+
+        if (showIcon) showIcon.classList.toggle('hidden', !isRevealed);
+        if (hideIcon) hideIcon.classList.toggle('hidden', isRevealed);
+
+        inputEl.focus();
+    }
     </script>
 </body>
 </html>

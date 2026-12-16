@@ -20,11 +20,13 @@ if(!in_array($requestMethod, $allowMethod)) {
     invalid_method_response();
 }
 
+$inputPassword = $_POST['password'] ?? $_POST['pass_unlock_field'];
+
 // auth_login RestAPI
 $singleTask = App::externalApi('auth_login', [
     'body' => json_encode([
                 'email' => $_POST['email'],
-                'password' => $_POST['password'],
+                'password' => $inputPassword,
                 'fingerprint' => get_device_fingerprint(!config('app.debug')),
                 // List Events should be run
                 'calledEvents' => ['order.created', 'order.payment', 'order.notif']

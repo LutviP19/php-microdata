@@ -4,9 +4,16 @@ document.body.addEventListener("doRedirect", function(evt){
 });
 
 const LOGIN_URL = '/login';
+const LOCK_SCREEN_URL = '/lock-screen';
+
 const LEAD_MS = 7200; // 7200 seconds
 const CLOCK_SKEW_TOLERANCE_MS = 60; // Tolerance of clock difference of 60 seconds
 const REFRESH_LEAD_MS = (LEAD_MS - CLOCK_SKEW_TOLERANCE_MS) * 1000; // LEAD_MS in milliseconds
+
+const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes of no activity = idle
+const IDLE_LOCKED_MS = 15 * 60 * 1000; // 15 minutes of no activity = locked
+const RETURN_CHECK_COOLDOWN_MS = 250;
+
 
 function setAuthTokens({ email, uniqid, fingerprint, accessToken, refreshToken, expiresAtMs = 0 }) {
     const resolvedExpMs = expiresAtMs > 0 ? expiresAtMs : LEAD_MS * 1000;
@@ -23,13 +30,15 @@ function setAuthTokens({ email, uniqid, fingerprint, accessToken, refreshToken, 
 }
 
 async function refreshAccessToken() {
+    const now = Date.now();
     const store = window.__authStore || {};
     const email = store.email || '';
     const password = store.uniqid || '';
     const fingerprint = store.fingerprint || '';
     const refreshToken = store.refreshToken || '';
+
     if (!refreshToken) {
-        throw new Error('Refresh token is not available');
+        window.location.assign(LOGIN_URL);
     }
 
     const formData = new FormData();
@@ -83,9 +92,6 @@ async function refreshAccessToken() {
     return nextAccess;
 }
 
-const IDLE_TIMEOUT_MS = 5 * 60 * 1000; // 10 minutes of no activity = idle
-const IDLE_LOCKED_MS = 8 * 60 * 1000; // 15 minutes of no activity = locked
-const LOCK_SCREEN_URL = '/lock-screen';
 
 let refreshTimerId = null;
 let idleStopTimerId = null;
@@ -93,9 +99,32 @@ let idleLockScreenTimer = null;
 let lastActivityAt = Date.now();
 let wasIdleOrHidden = false;
 let isRedirectingToLockScreen = false;
+let lastReturnCheckAt = 0;
+
+
+function stopRefreshTimer() {
+    if (refreshTimerId !== null) {
+        clearTimeout(refreshTimerId);
+        refreshTimerId = null;
+    }
+}
+
+function stopIddleTimer() {
+    if (idleStopTimerId !== null) {
+        clearTimeout(idleStopTimerId);
+        idleStopTimerId = null;
+    }
+}
+
+function stopLockScreenTimer() {
+    if (idleLockScreenTimer !== null) {
+        clearTimeout(idleLockScreenTimer);
+        idleLockScreenTimer = null;
+    }
+}
 
 // If the user returns to the page after the 15 minute limit has passed
-function redirectToLockScreen() {    
+function redirectToLockScreen() { 
 
     const now = Date.now();
     
@@ -122,54 +151,83 @@ function redirectToLockScreen() {
     window.location.assign(LOCK_SCREEN_URL);
 }
 
+// On mouse/keyboard has activity
 function onUserActivity() {
-    const now = Date.now();
-    const returningFromIdle = wasIdleOrHidden || ((now - lastActivityAt) >= IDLE_TIMEOUT_MS);
 
+    const now = Date.now();
+    // Save the previous activity timestamp BEFORE lastActivityAt is updated
+    const oldLastActivityAt = lastActivityAt;
+    const idleDurationMs = now - oldLastActivityAt;
+
+    const exceededIdleTimeout = idleDurationMs >= IDLE_TIMEOUT_MS;
+    const exceededLockTimeout = idleDurationMs >= IDLE_LOCKED_MS;
+    const returningFromIdle = wasIdleOrHidden && exceededIdleTimeout;
+
+    const store = window.__authStore || {};
+    const expiresAtMs = Number(store.expiresAtMs || 0);
+    const remainingMs = Math.max(0, expiresAtMs - now);
+
+    // Update lastActivityAt to the current activity time
     lastActivityAt = now;
     wasIdleOrHidden = false;
 
     stopIddleTimer();
-
     idleStopTimerId = setTimeout(() => {
         wasIdleOrHidden = true;
         stopRefreshTimer();
     }, IDLE_TIMEOUT_MS);
 
-
     stopLockScreenTimer();
-
     idleLockScreenTimer = setTimeout(() => {
         redirectToLockScreen();
     }, IDLE_LOCKED_MS);
 
     if (!document.hidden) {
-        scheduleNextRefresh();
-        if (returningFromIdle) {
+        if (exceededLockTimeout) {
             redirectToLockScreen();
-            refreshAccessToken();
+            return;
+        }
+
+        scheduleNextRefresh();
+
+        // Only refresh token if it returns from idle/hidden, has not passed the stop-refresh limit,
+        // and the token's remaining lifespan is still there
+        if (returningFromIdle && remainingMs > 0) {
+            refreshAccessToken().catch(() => {});
         }
     }
 }
 
-function stopRefreshTimer() {
-    if (refreshTimerId !== null) {
-        clearTimeout(refreshTimerId);
-        refreshTimerId = null;
-    }
-}
+// While window get focus
+function handleWindowReturn(source = 'unknown') {    
 
-function stopIddleTimer() {
-    if (idleStopTimerId !== null) {
-        clearTimeout(idleStopTimerId);
-        idleStopTimerId = null;
-    }
-}
+    if (isRedirectingToLockScreen) return;
+    if (document.hidden) return;
 
-function stopLockScreenTimer() {
-    if (idleLockScreenTimer !== null) {
-        clearTimeout(idleLockScreenTimer);
-        idleLockScreenTimer = null;
+    const now = Date.now();
+    // If visibilitychange has just started, ignore the focus that comes next
+    if (source === 'focus' && (now - lastReturnCheckAt) < RETURN_CHECK_COOLDOWN_MS) {
+        return;
+    }
+    // Prevent double execution if visibilitychange and focus are called close together
+    if ((now - lastReturnCheckAt) < RETURN_CHECK_COOLDOWN_MS) {
+        return;
+    }
+    lastReturnCheckAt = now;
+
+    const idleDurationMs = now - lastActivityAt;
+    const exceededLockTimeout = idleDurationMs >= IDLE_LOCKED_MS;
+    const exceededIdleTimeout = idleDurationMs >= IDLE_TIMEOUT_MS;
+
+    if (exceededLockTimeout) {
+        stopLockScreenTimer();
+        redirectToLockScreen();
+        return;
+    }
+
+    if (wasIdleOrHidden && exceededIdleTimeout) {
+        wasIdleOrHidden = false;
+        refreshAccessToken().catch(() => {});
     }
 }
 
@@ -181,10 +239,10 @@ function scheduleNextRefresh() {
 
     refreshTimerId = setTimeout(() => {
         if (document.hidden || isRedirectingToLockScreen || (Date.now() - lastActivityAt) >= IDLE_TIMEOUT_MS) {
-            
+            stopRefreshTimer();
             return;
         }
-
+        
         refreshAccessToken()
             .then(() => {
                 scheduleNextRefresh();
@@ -196,18 +254,14 @@ function scheduleNextRefresh() {
 }
 
 function resetIdleWatcher() {
-    lastActivityAt = Date.now();
-
-    stopIddleTimer();
-
+    
     // Turn off the refresh timer exactly when the idle duration is reached
+    stopIddleTimer();
     idleStopTimerId = setTimeout(() => {
         stopRefreshTimer();
     }, IDLE_TIMEOUT_MS);
-
-
+    
     stopLockScreenTimer();
-
     idleLockScreenTimer = setTimeout(() => {
         redirectToLockScreen();
     }, IDLE_LOCKED_MS);
@@ -217,21 +271,30 @@ function resetIdleWatcher() {
     }
 }
 
+// 1. User activity directly within the page
 ['pointerdown', 'keydown', 'scroll', 'touchstart', 'mousemove'].forEach((eventName) => {
-    window.addEventListener(eventName, resetIdleWatcher, { passive: true });
     window.addEventListener(eventName, onUserActivity, { passive: true });
 });
 
-document.addEventListener('visibilitychange', () => {
+// 2. Losing window focus
+window.addEventListener('blur', () => {
+    if (isRedirectingToLockScreen) return;
+    wasIdleOrHidden = true;
+    stopRefreshTimer();
+});
 
+// 3. Return to the tab /window
+document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
         wasIdleOrHidden = true;
-        
-        stopRefreshTimer();        
+        stopRefreshTimer();
     } else {
-        resetIdleWatcher();
-        onUserActivity();
+        handleWindowReturn('visibilitychange');
     }
+});
+
+window.addEventListener('focus', () => {
+    handleWindowReturn('focus');
 });
 
 // Start activity monitoring when the script loads
