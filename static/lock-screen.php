@@ -35,7 +35,7 @@ if ($email === '' || $refreshToken === '') {
 }
 ?>
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="<?= config('app.lang', 'en'); ?>" class="h-full">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -48,7 +48,7 @@ if ($email === '' || $refreshToken === '') {
 
     <script>
         (() => {
-            const AUTO_REFRESH_INTERVAL_MS = 60 * 1000; // 1 minute
+            const AUTO_REFRESH_INTERVAL_MS = 90 * 1000; // 1,5 minute
             let pendingReloadWhenVisible = false;
 
             function reloadPageSafely() {
@@ -105,7 +105,7 @@ if ($email === '' || $refreshToken === '') {
                         if (xhr.status !== 200 && xhr.status !== 201) {
 
                             // Invalid Refresh Token || Empty session
-                            const isSessionOrTokenInvalid = [401, 403, 406, 429].includes(xhr.status);
+                            const isSessionOrTokenInvalid = [403].includes(xhr.status);
                             if (isSessionOrTokenInvalid) {
                                 window.location.assign('/login');
                             }

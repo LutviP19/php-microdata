@@ -29,6 +29,7 @@ return [
      */
     'app' => [
         'php_version' => env('PHP_VERSION', '8.5.12'),
+        'lang' => env('APP_LANG', 'en'), // en || id
         'name' => env('APP_NAME', 'PHP Microdata Server'),
         'url' => env('APP_URL', 'http://localhost'),
         'path' => BASEPATH,

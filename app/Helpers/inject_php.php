@@ -298,7 +298,7 @@ if (!function_exists("validateStructData")) {
 
         // Wrap data and rules into one JSON object
         $payload = json_encode([
-            "lang" => "id", // en || id
+            "lang" => config('app.lang', 'en'), // en || id
             "data" => $data,
             "rules" => $rules,
         ]);
@@ -1130,7 +1130,10 @@ function get_device_fingerprint(bool $is_hash = true, array|string|int|null $ext
         $fingerprint = $fingerprint . "_" . $extra;
     }
 
-    return $is_hash ? hashData($fingerprint) : $fingerprint;
+    // Refine separator
+    $normalized = preg_replace('/_{2,}/', '_', $fingerprint);
+
+    return $is_hash ? hashData($normalized) : $normalized;
 }
 
 function bp_session_start()

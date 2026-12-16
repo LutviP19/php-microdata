@@ -158,7 +158,7 @@ class AuthloginData extends AuthloginStruct
         // Secret initialization
         $gnr = generateRandomString(32, true);
         $sessionData['gnr'] = $gnr;
-        $sessionData['secret'] = encryptData($clientToken, $gnr);
+        $sessionData['secret'] = encryptData(\base64_decode($clientToken), $gnr);
         $sessionData['authId'] = generateUlid();
 
         // initAuthToken
@@ -166,7 +166,9 @@ class AuthloginData extends AuthloginStruct
         if ($this->activeClientMiddleware) {
             // Persistence Session in
             $baseFingerprint = $_POST['fingerprint'] ?? $_REQUEST['fingerprint'] ?? get_device_fingerprint(!config('app.debug'));
-            $fingerprint = str_contains($baseFingerprint, $userId) ? $baseFingerprint : $baseFingerprint . "_{$userId}";
+            $formatFingerprint = str_contains($baseFingerprint, $userId) ? $baseFingerprint : $baseFingerprint . "_{$userId}";
+            // Refine separator
+            $fingerprint = preg_replace('/_{2,}/', '_', $formatFingerprint);
 
             $this->sessionId = session_create_id('pmdapi-');
             $prefixKey = sessionKeyFormat($userId, $this->sessionId);

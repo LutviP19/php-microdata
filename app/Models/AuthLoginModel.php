@@ -111,8 +111,8 @@ class AuthLoginModel extends AuthloginData
         // Middleware
         $email = $request['email'] ?? $_POST['email'] ?? $_REQUEST['email'];
         $isRefresh = (isset($request['refresh_token']) || isset($_POST['refresh_token']) || isset($_REQUEST['refresh_token']));
-        $rateId = $isRefresh ? 'refresh_AuthLoginModel' : 'store_AuthLoginModel';
-        setRatelimiter("{$rateId}-{$email}", 600, $isRefresh ? 7 : 5);
+        $rateId = [($isRefresh ? 'refresh_AuthLoginModel' : 'store_AuthLoginModel'), $email, $request['refresh_token']];
+        setRatelimiter(join("-", $rateId), $isRefresh ? 600 : 300, $isRefresh ? 5 : 3);
 
         // Set model Data
         $modelData = new AuthloginData();
