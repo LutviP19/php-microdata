@@ -98,7 +98,7 @@ class AuthloginData extends AuthloginStruct
             return false;
         }
 
-        $user = static::select(['id', 'ulid', 'name', 'email', 'password', 'client_token', 'current_team_id', 'profile_photo_path', 'first_name', 'last_name', 'default_url'])
+        $user = static::select(['id', 'ulid', 'name', 'email', 'password','client_token', 'current_team_id', 'profile_photo_path', 'first_name', 'last_name', 'default_url'])
                 ->where('email', '=', $normalizedEmail)
                 ->whereAnd('status', '=', true)
                 ->first();
@@ -112,21 +112,21 @@ class AuthloginData extends AuthloginStruct
                 static::$primaryKey = 'id'; // make sure primaryKey set to default: 'id'
                 static::updateById($user->id, ['ulid' => $newUlid]);
                 $user->ulid = $newUlid;
-            }            
-            
+            }
+
             if ($isRefresh && isValidBase64($rawPassword) && $rawPassword === $user->client_token) {
                 $isValid = true;
             } else {
                 $hash = new Hash();
                 // $pass = $hash->makePassword($rawPassword);
-                // dd($pass);
+                // dd($pass); // Generate password
                 if ($hash->matchPassword($rawPassword, $user->password)) {
                     $isValid = true;
                 }
             }
 
             if (true === $isValid) {
-                $user->uniqid = base64_encode(\encryptData($rawPassword));
+                $user->uniqid = base64_encode(\encryptData($user->client_token));
                 unset($user->password);
                 return $user;
             }
@@ -215,7 +215,7 @@ class AuthloginData extends AuthloginStruct
                 // // "user_permissions" => $user_permissions,
             ];
             // dd($tokenData, true);
-            
+
             if ($isRefresh) {
                 // delCache(sessionKeyFormat($userId));
                 $refreshToken = $_POST['refresh_token'];

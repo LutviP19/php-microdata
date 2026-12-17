@@ -35,10 +35,8 @@ class Identity
             }
             continue;
         }
-        // dd($cacheData);
 
         $dataUser = array_merge($_SESSION, $data);
-        // dd($dataUser);
 
         // Set $dataUser to Session (auto detect encryption and filtering)
         foreach ($dataUser as $sKey => $sVal) {
@@ -46,7 +44,6 @@ class Identity
         }
 
         $_SESSION = array_merge($cacheData, Session::all());
-        // dd($_SESSION, true);
 
         self::$user = $_SESSION;
     }
@@ -58,9 +55,12 @@ class Identity
      */
     public static function get(?string $key = null)
     {
+        // default value is readable on debug mode
+        $ignoredKeys = config('app.debug') ? ['fingerprint'] : []; 
+
+        // Get data by key
         if (!is_null($key)) {
-            $value = self::$user[$key] ?? "";
-            $ignoredKeys = config('app.debug') ? ['fingerprint'] : []; // default value is readable on debug mode
+            $value = self::$user[$key] ?? "";            
             if (config("session.encrypt") && !in_array($key, $ignoredKeys)) {
                 // Decrypt the raw data from the session
                 $decrypted = decryptData($value);
@@ -69,6 +69,23 @@ class Identity
             } else {
                 return is_array(json_decode((string) $value, true)) ? json_decode((string) $value, true) : $value;
             }
+        }
+
+        // Get All data
+        if (config("session.encrypt") && !empty(self::$user)) {
+            $dataUser = [];
+            foreach(self::$user as $key => $value) {                
+                if(!in_array($key, $ignoredKeys)) {
+                    // Decrypt the raw data from the session
+                    $decrypted = decryptData($value);
+                    $decoded = json_decode((string) $decrypted, true);
+                    $dataUser[$key] = json_last_error() === JSON_ERROR_NONE ? $decoded : $decrypted;
+                } else {
+                    $dataUser[$key] = $value;
+                }                
+            }
+
+            self::$user = $dataUser;
         }
 
         return self::$user;
