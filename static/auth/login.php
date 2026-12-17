@@ -21,6 +21,9 @@ if(!in_array($requestMethod, $allowMethod)) {
 }
 
 $inputPassword = $_POST['password'] ?? $_POST['pass_unlock_field'];
+$isRemember = resolveRememberMe([
+    is_array($_POST ?? null) ? $_REQUEST : [],
+]);
 
 // auth_login RestAPI
 $singleTask = App::externalApi('auth_login', [
@@ -28,6 +31,7 @@ $singleTask = App::externalApi('auth_login', [
                 'email' => $_POST['email'],
                 'password' => $inputPassword,
                 'fingerprint' => get_device_fingerprint(!config('app.debug')),
+                'remember_me' => $isRemember,
                 // List Events should be run
                 'calledEvents' => ['order.created', 'order.payment', 'order.notif']
             ])

@@ -1709,6 +1709,67 @@ function getIdentityToken(string $tokenType = 'access_token'): ?string
     return $authorizationToken;
 }
 
+function resolveRememberMe(array $sources = [], string $inputName = 'remember_me'): bool
+{
+    $candidates = [];
+
+    foreach ($sources as $source) {
+        if (is_array($source) && array_key_exists($inputName, $source)) {
+            $candidates[] = $source[$inputName];
+        }
+    }
+
+    if (array_key_exists($inputName, $_POST)) {
+        $candidates[] = $_POST[$inputName];
+    }
+
+    $rawInput = file_get_contents('php://input');
+    $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+
+    if (
+        is_string($rawInput)
+        && $rawInput !== ''
+        && is_string($contentType)
+        && str_contains(strtolower($contentType), 'application/json')
+    ) {
+        try {
+            $decoded = json_decode($rawInput, true, 512, JSON_THROW_ON_ERROR);
+            if (is_array($decoded) && array_key_exists($inputName, $decoded)) {
+                $candidates[] = $decoded[$inputName];
+            }
+        } catch (\JsonException) {
+            // Abaikan payload JSON yang tidak valid
+        }
+    }
+
+    $truthyValues = [true, 1, '1', 'true', 'on', 'yes'];
+
+    foreach ($candidates as $value) {
+        if (is_bool($value)) {
+            if ($value) {
+                return true;
+            }
+            continue;
+        }
+
+        if (is_int($value)) {
+            if ($value === 1) {
+                return true;
+            }
+            continue;
+        }
+
+        if (is_string($value)) {
+            $normalized = strtolower(trim($value));
+            if (in_array($normalized, ['1', 'true', 'on', 'yes'], true)) {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
 function unauthorized_response(?string $msg = 'access'): void
 {
     if (is_json_request()) {

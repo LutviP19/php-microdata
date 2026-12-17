@@ -24,6 +24,9 @@ if (!in_array($requestMethod, $allowMethod)) {
 $tokenFromCookie = decryptData(Cookie::get('user_id')) ?? '';
 $tokenFromCache = cacheContent('get', '*'. $tokenFromCookie .'*')[$tokenFromCookie] ?? '';
 $refreshToken = $_POST['refresh_token'] ?? $_REQUEST['refresh_token'] ?? $tokenFromCache;
+$isRemember = resolveRememberMe([
+    is_array($_POST ?? null) ? $_REQUEST : [],
+]);
 // dd($refreshToken);
 
 $inputPassword = $_POST['password'] ?? $_POST['pass_unlock_field'];
@@ -39,6 +42,7 @@ $singleTask = App::externalApi('auth_refresh', [
                 'password' => (string) $password,
                 'fingerprint' => (string) $fingerprint,
                 'refresh_token' => (string) $refreshToken,
+                'remember_me' => $isRemember,
                 // List Events should be run
                 'calledEvents' => ['order.created', 'order.payment', 'order.notif']
             ])

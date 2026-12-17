@@ -142,7 +142,7 @@ class AuthloginData extends AuthloginStruct
      * @param  bool  $isRefresh
      * @return mixed
      */
-    protected function setLoginSession($user, $isRefresh = false)
+    protected function setLoginSession($user, $isRefresh = false, $isRemember = false)
     {
         $sessionData = [];
         $userId = $user->ulid ?? null;
@@ -170,6 +170,7 @@ class AuthloginData extends AuthloginStruct
         $clientToken = $validateClient->getToken();
 
         $sessionData['client_token'] = $clientToken;
+        $sessionData['isRemember'] = $isRemember;        
 
         // Set Basic Sessions
         // dd(config("session.encrypt"));
@@ -182,7 +183,7 @@ class AuthloginData extends AuthloginStruct
         $sessionData['gnr'] = $gnr;
         $sessionData['secret'] = encryptData(\base64_decode($clientToken), $gnr);
         $sessionData['authId'] = generateUlid();
-
+        
         // initAuthToken
         $authToken = "";
         if ($this->activeClientMiddleware) {

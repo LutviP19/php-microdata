@@ -12,16 +12,24 @@ use App\Core\Auth\Identity;
 // dd(Identity::get());
 // dd($_SESSION, true);
 
+$isRemember = Identity::get('isRemember');
 $userId = Identity::get('uid') ;
 $fingerprint = get_device_fingerprint(!config('app.debug'), $userId);
 Identity::set(['fingerprint' => $fingerprint]);
 
-$userSession = Identity::get();
+$userSession = getAuthSession() ?? Identity::get();
 // dd($_SESSION);
 // dd($userSession);
 
-$email  = isset($userSession['email']) ? (string) $userSession['email'] : '';
-$refreshToken = (string) (getIdentityToken('refresh_token') ?? '');
+$sessionId = Identity::get('sessionId');
+$ttlSession = getKeyTllFromRedis(sessionKeyFormat($userId, $sessionId));
+// Make sure the TTL value in milliseconds is valid (non-negative number)
+$remainingMs = (is_numeric($ttlSession) ? max(0, (int) $ttlSession) : 0) * 1000;
+// dd($ttlSession);
+
+$name = $userSession['name'] ?? Identity::get('name') ?? 'Demo User';
+$email  = isset($userSession['email']) ? (string) $userSession['email'] : 'lutvi@microdata.local';
+$refreshToken = (string) (getIdentityToken('refresh_token') ?? (isset($userSession['authToken']['refresh_token']) ? $userSession['authToken']['refresh_token'] : ''));
 $loginUrl = function_exists('url') ? url('login') : '/login';
 
 if ($email === '' || $refreshToken === '') {
@@ -47,7 +55,7 @@ if ($email === '' || $refreshToken === '') {
 
     <script>
         (() => {
-            const AUTO_REFRESH_INTERVAL_MS = 90 * 1000; // 1,5 minute
+            const AUTO_REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
             let pendingReloadWhenVisible = false;
 
             function reloadPageSafely() {
@@ -215,6 +223,101 @@ if ($email === '' || $refreshToken === '') {
                         </div>
                     </div>
                     
+                    
+                    <div class="py-3 border-b border-gray-800 mb-3">
+                        <div
+                            x-data="{
+                                remainingSec: <?= $remainingMs > 0 ? (int) ceil($remainingMs / 1000) : 0 ?>,
+                                timerId: null,
+                                init() {
+                                    if (this.remainingSec <= 0) {
+                                        return;
+                                    }
+                                    this.timerId = setInterval(() => {
+                                        if (this.remainingSec > 0) {
+                                            this.remainingSec--;
+                                        } else {
+                                            clearInterval(this.timerId);
+                                            this.timerId = null;
+                                        }
+                                    }, 1000);
+                                },
+                                get formattedTime() {
+                                    if (this.remainingSec <= 0) {
+                                        return 'Expired';
+                                    }
+                                    const total = this.remainingSec;
+                                    const hours = Math.floor(total / 3600);
+                                    const minutes = Math.floor((total % 3600) / 60);
+                                    const seconds = total % 60;
+                                    const pad = (n) => String(n).padStart(2, '0');
+
+                                    return hours > 0
+                                        ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
+                                        : `${pad(minutes)}:${pad(seconds)}`;
+                                }
+                            }"
+                            x-destroy="if (timerId) clearInterval(timerId)"
+                            class="flex items-center justify-between gap-2"
+                        >
+                            <span class="text-[11px] font-medium uppercase tracking-wider text-amber-400/90">
+                                Session Locked
+                            </span>
+                            <span
+                                x-text="formattedTime"
+                                :class="remainingSec <= 0 ? 'text-red-400 font-medium tabular-nums' : 'text-gray-400 tabular-nums'"
+                                class="text-[11px] text-gray-500"
+                            >
+                                Locked
+                            </span>
+                        </div>
+                        
+                        <?php if ($isRemember): ?>
+                        <div class="mt-1.5 flex items-center gap-2.5 min-w-0">
+                            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-indigo-400">
+                                <?= get_initials($name) ?>
+                            </div>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-sm font-semibold text-white truncate">
+                                    <?= htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                                </p>
+                                <?php if ($email !== null): ?>
+                                    <div x-data="{ showEmail: false }">
+                                        <div class="flex items-center justify-between gap-2">
+                                            <div class="min-w-0 flex-1">
+                                                <span
+                                                    x-show="!showEmail"
+                                                    class="text-xs text-gray-500 select-none"
+                                                >
+                                                    Email hidden
+                                                </span>
+                                                <span
+                                                    x-show="showEmail"
+                                                    x-cloak
+                                                    class="text-xs text-gray-400 truncate select-all"
+                                                >
+                                                    <?= htmlspecialchars($email, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                                                </span>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                @click="showEmail = !showEmail"
+                                                class="shrink-0 text-[11px] font-medium text-indigo-400 hover:text-indigo-300 focus:outline-none cursor-pointer"
+                                                :aria-expanded="showEmail.toString()"
+                                            >
+                                                <span x-show="!showEmail">Show email</span>
+                                                <span x-show="showEmail" x-cloak>Hide email</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                            </div>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                    
+                    
                     <div>
                         <input type="hidden" name="email" value="<?= $email; ?>" autocomplete="off" required />
                         <input type="hidden" name="fingerprint" value="<?= $fingerprint; ?>" autocomplete="off" required />
@@ -304,6 +407,13 @@ if ($email === '' || $refreshToken === '') {
                     </div>
 
                     <?php endif; ?>
+
+                    <div class="flex items-center justify-between py-2">
+                        <label for="remember-me" class="flex items-center text-sm text-gray-400 cursor-pointer">
+                            <input type="checkbox" id="remember-me" name="remember_me" <?= $isRemember ? "checked" : ""; ?> class="w-4 h-4 rounded border-gray-700 bg-black text-indigo-600 focus:ring-offset-gray-900">
+                            <span class="ml-2">Keep session alive</span>
+                        </label>
+                    </div>
 
                     <button type="submit" 
                             class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-bold py-3 rounded-xl transition-all duration-200 transform active:scale-[0.98] shadow-lg shadow-indigo-600/20 flex items-center justify-center">

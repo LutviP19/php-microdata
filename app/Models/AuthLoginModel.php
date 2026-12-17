@@ -110,9 +110,14 @@ class AuthLoginModel extends AuthloginData
     {
         // Middleware
         $email = $request['email'] ?? $_POST['email'] ?? $_REQUEST['email'];
+        $isRemember = resolveRememberMe([
+            is_array($request ?? null) ? $_POST : $_REQUEST,
+        ]);
+        // dd($isRemember);
         $isRefresh = (isset($request['refresh_token']) || isset($_POST['refresh_token']) || isset($_REQUEST['refresh_token']));
         $rateId = [($isRefresh ? 'refresh_AuthLoginModel' : 'store_AuthLoginModel'), $email, $request['refresh_token'] ?? ''];
         setRatelimiter(join("-", $rateId), $isRefresh ? 600 : 300, $isRefresh ? 5 : 3);
+        
 
         // Set model Data
         $modelData = new AuthloginData();
@@ -131,7 +136,7 @@ class AuthLoginModel extends AuthloginData
                 ]
             ];
         } else {
-            $token = $this->setLoginSession($callback, $isRefresh);
+            $token = $this->setLoginSession($callback, (bool) $isRefresh, (bool) $isRemember);
 
             if (!is_null($token) && Session::has('uid') && Session::get('uid') === $callback->ulid) {
                 // Set cookie
@@ -147,18 +152,11 @@ class AuthLoginModel extends AuthloginData
                 $refreshTokenId = encryptData($refreshTokenKey);
 
                 if ($sessionId !== "") {
-                    // $headers = [
-                    //     'Set-Cookie' => [
-                    //         "{$sessionName}={$sessionId}; Max-Age={$sessionExp}; Path=/; SameSite=Lax; HttpOnly",
-                    //         "user_id={$refreshTokenId}; Max-Age={$refreshTokenTimeout}; Path=/; SameSite=Lax"
-                    //     ]
-                    // ];
-
                     $setCookies = [
                         "{$sessionName}={$sessionId}; Max-Age={$sessionExp}; Path=/; SameSite=Lax; HttpOnly",
                     ];
 
-                    $hasRefreshTokenId = is_string($refreshTokenId) && trim($refreshTokenId) !== '';
+                    $hasRefreshTokenId = $isRemember === true && is_string($refreshTokenId) && trim($refreshTokenId) !== '';
                     if ($hasRefreshTokenId) {
                         $setCookies[] = "user_id={$refreshTokenId}; Max-Age={$refreshTokenTimeout}; Path=/; SameSite=Lax";
                     }

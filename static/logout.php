@@ -2,25 +2,46 @@
 
 declare(strict_types=1);
 
-if (session_status() === PHP_SESSION_NONE) {
-    bp_session_start();
+use App\Core\Auth\Identity;
+use App\Core\Support\Session;
+use App\Core\Support\Cookie;
+
+
+$userSession = Identity::get();
+// dd($_SESSION);
+// dd($userSession);
+
+$isRemember = Identity::get('isRemember');
+$userId = Identity::get('uid');
+$fingerprint = get_device_fingerprint(!config('app.debug'), $userId);
+Identity::set(['fingerprint' => $fingerprint]);
+
+if (!$isRemember) {
+    // delete cache by userId
+    delCache("user_abilities:{$userId}");
+    delCache("client_token:{$userId}");
+    delCache(sessionKeyFormat($userId));
+
+    // Bersihkan indentitas user
+    Identity::clear();
+
+    // Bersihkan semua session aktif
+    Session::destroy();
+
+    // Bersihkan Cookie
+    Cookie::unset('PHPSESSID');
+    Cookie::unset(config("session.sess_name"));
+
+    // Bersihkan Refresh token
+    $refreshTokenKey = str_replace('session', 'refresh_token', sessionKeyFormat($userId));
+    delCache(sessionKeyFormat($refreshTokenKey));
+    Cookie::unset('user_id');
 }
 
-// Hancurkan session aktif terlebih dahulu
-\App\Core\Support\Session::destroy();
-
-// Jika perlu session ID baru setelah destroy, pastikan session aktif atau kirim header Set-Cookie yang bersih
-$oldSessionId = session_id();
-if ($oldSessionId !== '') {
-    $headers = bp_session_regenerate_id($oldSessionId);
-    if (is_array($headers) && $headers !== []) {
-        setHeaders($headers);
-    }
-}
-
-$loginUrl = trim((string) url('/login'));
+// set Url redirect sesuai flag isRemember
+$loginUrl = !$isRemember ? trim((string) url('/login')) : trim((string) url('/lock-screen'));
 if ($loginUrl === '') {
-    $loginUrl = '/login';
+    $loginUrl = !$isRemember ? '/login' : '/lock-screen';
 }
 
 if (isHtmx()) {

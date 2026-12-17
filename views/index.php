@@ -12,6 +12,7 @@ use App\Core\Auth\Identity;
 // dd(Identity::get());
 // dd($_SESSION, true);
 
+$isRemember = (bool) Identity::get('isRemember');
 $userId = Identity::get('uid');
 $fingerprint = get_device_fingerprint(!config('app.debug'), $userId);
 Identity::set(['fingerprint' => $fingerprint]);
@@ -21,7 +22,9 @@ $userSession = Identity::get();
 // dd($_SESSION);
 // dd($userSession);
 
-$bearerToken = getBearerToken() ?? getIdentityToken() ?? '';
+$bearerToken = getBearerToken() 
+               ?? getIdentityToken() 
+               ?? (isset($userSession['authToken']['access_token']) ? $userSession['authToken']['access_token'] : '');
 $name = $userSession['name'] ?? Identity::get('name') ?? 'Demo User';
 // dd($bearerToken);
 
@@ -30,21 +33,24 @@ $headers = [
     'Authorization' => 'Bearer ' . (string) ($bearerToken ?? ''),
 ];
 
-// Data from the current authenticated request/session
-$accessToken  = (string) (getIdentityToken('access_token') ?? '');
-$refreshToken = (string) (getIdentityToken('refresh_token') ?? '');
-$expiresInSec = (int) config('session.exptime', 7200);
-$expiresAtMs  = (int) (time() + $expiresInSec) * 1000;
+if ($isRemember) {
+    // Data from the current authenticated request/session
+    $accessToken  = (string) $bearerToken;
+    $refreshToken = (string) (getIdentityToken('refresh_token') ?? (isset($userSession['authToken']['refresh_token']) ? $userSession['authToken']['refresh_token'] : ''));
+    $expiresInSec = (int) config('session.exptime', 7200);
+    $expiresAtMs  = (int) (time() + $expiresInSec) * 1000;
 
-$authInitPayload = [
-    'email'        => $userSession['email'],
-    'uniqid'       => $userSession['uniqid'],
-    'fingerprint'  => $userSession['fingerprint'],
-    'apiKey'       => str_replace('base64:', '', (string) config('api.key')),
-    'accessToken'  => $accessToken,
-    'refreshToken' => $refreshToken,
-    'expiresAtMs'  => $expiresAtMs,
-];
+    $authInitPayload = [
+        'email'        => $userSession['email'],
+        'uniqid'       => $userSession['uniqid'],
+        'fingerprint'  => $userSession['fingerprint'],
+        'apiKey'       => str_replace('base64:', '', (string) config('api.key')),
+        'accessToken'  => $accessToken,
+        'refreshToken' => $refreshToken,
+        'expiresAtMs'  => $expiresAtMs,
+    ];
+    // dd($authInitPayload);
+}
 ?>
 <!DOCTYPE html>
 <html lang="<?= config('app.lang', 'en'); ?>">
@@ -57,12 +63,14 @@ $authInitPayload = [
     <script defer src="<?= asset('js/alpinejs-cdn.min.js'); ?>"></script>
     <script src="<?= asset('js/htmx.min.js'); ?>"></script>
 
+    <?php if (isset($authInitPayload)): ?>
     <script>
     window.__authStore = <?= json_encode(
         $authInitPayload,
         JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
     ) ?>;
     </script>
+    <?php endif; ?>
 
     <style>
         [x-cloak] { display: none !important; }
@@ -102,7 +110,7 @@ $authInitPayload = [
     </style>
 </head>
 <body 
-    hx-headers='<?= htmlspecialchars((string) json_encode($headers, JSON_UNESCAPED_SLASHES), ENT_QUOTES, 'UTF-8') ?>' 
+    hx-headers='<?= htmlspecialchars((string) json_encode($headers, JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8') ?>' 
     class="bg-gray-900 text-gray-100 font-sans antialiased overflow-hidden" 
     x-data="{ sidebarOpen: false, openLogout: false, userMenuOpen: false, activePage: '<?= $page ?>' }"
     @popstate.window="
@@ -248,9 +256,9 @@ $authInitPayload = [
         <main class="flex flex-col h-screen w-full overflow-hidden bg-gray-900">
             <div id="main-content" class="flex-1 p-6 pb-10 overflow-y-auto scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent">
                 <?php
-                $viewPath = views_path("partial/{$page}.php");
-safelyIncludeFile($viewPath);
-?>
+                    $viewPath = views_path("partial/{$page}.php");
+                    safelyIncludeFile($viewPath);
+                ?>
             </div>
         </main>
     </div>
@@ -316,6 +324,11 @@ safelyIncludeFile($viewPath);
 
 <!-- App JS Script -->
 <script src="<?= asset('js/app.js'); ?>"></script>
+<?php if ($isRemember): ?>
+    <script src="<?= asset('js/auth-refresh.js'); ?>"></script>
+<?php else: ?>
+    <script src="<?= asset('js/auth-lock.js'); ?>"></script>
+<?php endif; ?>
 
 <script>
 // Example - Listen for background updates from Electron
