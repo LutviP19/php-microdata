@@ -3,22 +3,10 @@ use App\Core\Auth\Identity;
 use App\Core\Auth\RememberMe;
 use App\Core\Support\Cookie;
 
-// dd($userData);
-
-// dd(Identity::get());
-// dd(decryptData(Identity::get('user_id')));
-// dd(Identity::get('uid'));
-// dd(Identity::get('authToken'));
-// dd(Identity::get('fingerprint'));
-// dd(Identity::get('name'));
-// dd(Identity::get());
-// dd($_SESSION, true);
-
 
 $tokenFromCookie = decryptData(Cookie::get('user_id')) ?? null;
 $isRemember = !is_null($tokenFromCookie) ?? Identity::get('isRemember') ?? false;
 $name = Identity::get('name') ?? $userSession['name'] ?? '';
-$name = '';
 
 if ($isRemember) {
     
@@ -34,8 +22,6 @@ if ($isRemember) {
     $remember = new RememberMe($tokenFromCookie);
     $remember_token_valid = $remember->tokenIsValid();
     $extract_token_valid = $remember->extractToken($remember_token_valid);
-    // dd($remember_token_valid);
-    // dd($extract_token_valid, true);
 
     
     $email = $extract_token_valid['email'];

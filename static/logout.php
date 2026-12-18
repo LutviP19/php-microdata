@@ -22,35 +22,35 @@ if (!$isRemember) {
     delCache("client_token:{$userId}");
     delCache(sessionKeyFormat($userId));
 
-    // Bersihkan indentitas user
+    // Clear user identity
     Identity::clear();
 
-    // Bersihkan semua session aktif
+    // Clean all active sessions
     Session::destroy();
 
-    // Bersihkan Cookie
+    // Clear Cookies
     Cookie::unset('PHPSESSID');
     Cookie::unset(config("session.sess_name"));
 
-    // Bersihkan Refresh token
-    $refreshTokenKey = str_replace('session', 'refresh_token', sessionKeyFormat($userId));
-    delCache($refreshTokenKey);
+    // Clean Refresh token
+    $oldRefreshTokenKey = str_replace('session', 'refresh_token', sessionKeyFormat($userId));
+    delCache($oldRefreshTokenKey);
     Cookie::unset('user_id');
 }
 
-// set Url redirect sesuai flag isRemember
+// set the redirect URL according to the isRemember flag
 $loginUrl = !$isRemember ? trim((string) url('/login')) : trim((string) url('/lock-screen'));
 if ($loginUrl === '') {
     $loginUrl = !$isRemember ? '/login' : '/lock-screen';
 }
 
 if (isHtmx()) {
-    // Untuk HTMX, cukup gunakan HX-Redirect saja agar tidak bentrok dengan HX-Trigger / hx-get
+    // For HTMX, just use HX-Redirect so it doesn't conflict with HX-Trigger /hx-get
     header('HX-Redirect: ' . $loginUrl);
     http_response_code(200);
     exit;
 }
 
-// Untuk request biasa/manual: gunakan 302 Found + Location lalu hentikan eksekusi
+// For regular/manual requests: use 302 Found + Location then stop execution
 header('Location: ' . $loginUrl, true, 302);
 exit;

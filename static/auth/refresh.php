@@ -43,8 +43,8 @@ $singleTask = App::externalApi('auth_refresh', [
                 'fingerprint' => (string) $fingerprint,
                 'refresh_token' => (string) $refreshToken,
                 'remember_me' => $isRemember,
-                // List Events should be run
-                'calledEvents' => ['order.created', 'order.payment', 'order.notif']
+                // // List Events should be run
+                // 'calledEvents' => ['order.created', 'order.payment', 'order.notif']
             ])
 ]);
 
@@ -94,6 +94,5 @@ if (!empty($data)) {
     json_response($data['data'] ?? null, $statusCode, $message, $errors);
 }
 
-// http_response_code($statusCode);
 // dd($single, true);
 json_response($data, $statusCode, "Refresh Token Failed!", $single);
