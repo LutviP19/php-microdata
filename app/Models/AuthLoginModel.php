@@ -159,6 +159,12 @@ class AuthLoginModel extends AuthloginData
                     $hasRefreshTokenId = $isRemember === true && is_string($refreshTokenId) && trim($refreshTokenId) !== '';
                     if ($hasRefreshTokenId) {
                         $setCookies[] = "user_id={$refreshTokenId}; Max-Age={$refreshTokenTimeout}; Path=/; SameSite=Lax";
+                    } else {
+                        // Clean Refresh token
+                        $oldRefreshTokenKey = str_replace('session', 'refresh_token', sessionKeyFormat($userId));
+                        delCache($oldRefreshTokenKey);
+                        $refreshTokenExpired = time() - 3600;
+                        $setCookies[] = "user_id=; Max-Age={$refreshTokenExpired}; Path=/; SameSite=Lax";
                     }
 
                     $headers = [

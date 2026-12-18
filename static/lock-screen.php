@@ -1,5 +1,7 @@
 <?php 
 use App\Core\Auth\Identity;
+use App\Core\Auth\RememberMe;
+use App\Core\Support\Cookie;
 
 // dd($userData);
 
@@ -12,34 +14,64 @@ use App\Core\Auth\Identity;
 // dd(Identity::get());
 // dd($_SESSION, true);
 
-$isRemember = Identity::get('isRemember');
-$userId = Identity::get('uid') ;
+
+$tokenFromCookie = decryptData(Cookie::get('user_id')) ?? null;
+$isRemember = !is_null($tokenFromCookie) ?? Identity::get('isRemember') ?? false;
+$name = Identity::get('name') ?? $userSession['name'] ?? '';
+$name = '';
+
+if ($isRemember) {
+    
+    $tokenKeys = [];
+    if(!is_null($tokenFromCookie)) {
+        $tokenKeys = explode(":", $tokenFromCookie, 3);
+    }
+
+    $userId = isset($tokenKeys[1]) ? $tokenKeys[1] : '';
+    $sessionId = isset($tokenKeys[2]) ? $tokenKeys[2] : '*';
+    $keyRedis = $tokenFromCookie ?? str_replace('session', 'refresh_token', sessionKeyFormat($userId, $sessionId)) ?? '';
+
+    $remember = new RememberMe($tokenFromCookie);
+    $remember_token_valid = $remember->tokenIsValid();
+    $extract_token_valid = $remember->extractToken($remember_token_valid);
+    // dd($remember_token_valid);
+    // dd($extract_token_valid, true);
+
+    
+    $email = $extract_token_valid['email'];
+    $refreshToken = $extract_token_valid['refresh_token'];
+    // dd($refreshToken);
+
+} else {
+
+    $userSession = getAuthSession() ?? Identity::get();
+    // dd($_SESSION);
+    // dd($userSession);
+
+    $userId = $userSession['uid'] ?? Identity::get('uid');
+    $sessionId = $userSession['sessionId'] ?? Identity::get('sessionId') ?? '*';
+    $email  = isset($userSession['email']) ? (string) $userSession['email'] : '';
+    $refreshToken = (string) (getIdentityToken('refresh_token') ?? (isset($userSession['authToken']['refresh_token']) ? $userSession['authToken']['refresh_token'] : ''));
+    $keyRedis = sessionKeyFormat($userId, $sessionId);
+
+
+    if ($email === '' || $refreshToken === '') {
+        $loginUrl = function_exists('url') ? url('login') : '/login';
+        if (!headers_sent()) {
+            header('Location: ' . $loginUrl, true);
+        } else {
+            echo '<script>window.location.replace(' . json_encode($loginUrl) . ');</script>';
+        }
+        die;
+    }
+}
+
 $fingerprint = get_device_fingerprint(!config('app.debug'), $userId);
 Identity::set(['fingerprint' => $fingerprint]);
-
-$userSession = getAuthSession() ?? Identity::get();
-// dd($_SESSION);
-// dd($userSession);
-
-$sessionId = Identity::get('sessionId');
-$ttlSession = getKeyTllFromRedis(sessionKeyFormat($userId, $sessionId));
+$ttlSession = getKeyTllFromRedis($keyRedis);
 // Make sure the TTL value in milliseconds is valid (non-negative number)
 $remainingMs = (is_numeric($ttlSession) ? max(0, (int) $ttlSession) : 0) * 1000;
 // dd($ttlSession);
-
-$name = $userSession['name'] ?? Identity::get('name') ?? 'Demo User';
-$email  = isset($userSession['email']) ? (string) $userSession['email'] : 'lutvi@microdata.local';
-$refreshToken = (string) (getIdentityToken('refresh_token') ?? (isset($userSession['authToken']['refresh_token']) ? $userSession['authToken']['refresh_token'] : ''));
-$loginUrl = function_exists('url') ? url('login') : '/login';
-
-if ($email === '' || $refreshToken === '') {
-    if (!headers_sent()) {
-        header('Location: ' . $loginUrl, true);
-    } else {
-        echo '<script>window.location.replace(' . json_encode($loginUrl) . ');</script>';
-    }
-    die;
-}
 ?>
 <!DOCTYPE html>
 <html lang="<?= config('app.lang', 'en'); ?>" class="h-full">
@@ -53,9 +85,10 @@ if ($email === '' || $refreshToken === '') {
     <script defer src="<?= asset('js/alpinejs-cdn.min.js'); ?>"></script>
     <script src="<?= asset('js/tailwindcss.js'); ?>"></script>
 
+    <?php if (!$isRemember): ?>
     <script>
         (() => {
-            const AUTO_REFRESH_INTERVAL_MS = 5 * 60 * 1000; // 5 minutes
+            const AUTO_REFRESH_INTERVAL_MS = 30 * 60 * 1000; // 30 minutes
             let pendingReloadWhenVisible = false;
 
             function reloadPageSafely() {
@@ -76,6 +109,7 @@ if ($email === '' || $refreshToken === '') {
             });
         })();
     </script>
+    <?php endif; ?>
 
     <style>
         [x-cloak] { display: none !important; }
@@ -246,15 +280,19 @@ if ($email === '' || $refreshToken === '') {
                                     if (this.remainingSec <= 0) {
                                         return 'Expired';
                                     }
-                                    const total = this.remainingSec;
-                                    const hours = Math.floor(total / 3600);
+
+                                    const total = Math.max(0, Math.floor(Number(this.remainingSec) || 0));
+                                    const days = Math.floor(total / 86400);
+                                    const hours = Math.floor((total % 86400) / 3600);
                                     const minutes = Math.floor((total % 3600) / 60);
                                     const seconds = total % 60;
                                     const pad = (n) => String(n).padStart(2, '0');
 
-                                    return hours > 0
+                                    const timePart = hours > 0
                                         ? `${pad(hours)}:${pad(minutes)}:${pad(seconds)}`
                                         : `${pad(minutes)}:${pad(seconds)}`;
+
+                                    return days > 0 ? `${days}d ${timePart}` : timePart;
                                 }
                             }"
                             x-destroy="if (timerId) clearInterval(timerId)"
@@ -274,12 +312,20 @@ if ($email === '' || $refreshToken === '') {
                         
                         <?php if ($isRemember): ?>
                         <div class="mt-1.5 flex items-center gap-2.5 min-w-0">
+                            <?php if ($name !== ''): ?>
                             <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gray-800 border border-gray-700 text-xs font-semibold text-indigo-400">
                                 <?= get_initials($name) ?>
                             </div>
+                            <?php else: ?>
+                                <div class="flex h-8 w-8 shrink-0 items-center justify-center p-1 rounded-full bg-amber-500/90 border border-gray-700 text-xs font-semibold text-yellow-400">
+                                    <svg class="h-8 w-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                    </svg>
+                                </div>
+                            <?php endif; ?>
                             <div class="min-w-0 flex-1">
                                 <p class="text-sm font-semibold text-white truncate">
-                                    <?= htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>
+                                    <?= $name !== '' ? htmlspecialchars($name, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') : 'PHP Microdata'; ?>
                                 </p>
                                 <?php if ($email !== null): ?>
                                     <div x-data="{ showEmail: false }">

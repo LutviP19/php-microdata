@@ -34,7 +34,7 @@ if (!$isRemember) {
 
     // Bersihkan Refresh token
     $refreshTokenKey = str_replace('session', 'refresh_token', sessionKeyFormat($userId));
-    delCache(sessionKeyFormat($refreshTokenKey));
+    delCache($refreshTokenKey);
     Cookie::unset('user_id');
 }
 
