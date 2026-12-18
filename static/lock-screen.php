@@ -7,6 +7,7 @@ use App\Core\Support\Cookie;
 $tokenFromCookie = decryptData(Cookie::get('user_id')) ?? null;
 $isRemember = !is_null($tokenFromCookie) ?? Identity::get('isRemember') ?? false;
 $name = Identity::get('name') ?? $userSession['name'] ?? '';
+$email = $refreshToken = '';
 
 if ($isRemember) {
     
@@ -20,12 +21,15 @@ if ($isRemember) {
     $keyRedis = $tokenFromCookie ?? str_replace('session', 'refresh_token', sessionKeyFormat($userId, $sessionId)) ?? '';
 
     $remember = new RememberMe($tokenFromCookie);
-    $remember_token_valid = $remember->tokenIsValid();
-    $extract_token_valid = $remember->extractToken($remember_token_valid);
+    $remember_token_valid = $remember->tokenIsValid();    
+    if ($remember_token_valid) {
+        $extract_token_valid = $remember->extractToken($remember_token_valid);
 
-    
-    $email = $extract_token_valid['email'];
-    $refreshToken = $extract_token_valid['refresh_token'];
+        if (is_array($extract_token_vali)) {
+            $email = $extract_token_valid['email'];
+            $refreshToken = $extract_token_valid['refresh_token'];
+        }
+    }
     // dd($refreshToken);
 
 } else {
@@ -132,7 +136,7 @@ $remainingMs = (is_numeric($ttlSession) ? max(0, (int) $ttlSession) : 0) * 1000;
                         if (xhr.status !== 200 && xhr.status !== 201) {
 
                             // Invalid Refresh Token || Empty session
-                            const isSessionOrTokenInvalid = [403].includes(xhr.status);
+                            const isSessionOrTokenInvalid = [403, 401].includes(xhr.status);
                             if (isSessionOrTokenInvalid) {
                                 window.location.assign('/login');
                             }

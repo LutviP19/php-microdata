@@ -97,7 +97,11 @@ class RememberMe
         [$type, $userId, $sessionId] = $this->parseToken($this->rememberToken);
 
         if ($userId === '' || \is_null($userId) || $type !== 'refresh_token' || !\str_starts_with($sessionId, 'pmdapi-')) {
-            unauthorized_response("Invalid token remember_me.");
+            if(is_json_request()) {
+                unauthorized_response("Invalid token remember_me.");
+            }
+
+            return false;
         }
 
         if (! \is_string($this->rememberToken) || ! \is_string(base64url_decode($this->rememberToken))) {
@@ -129,7 +133,11 @@ class RememberMe
             || !\is_string($getUser->refresh_token)
             || trim($getUser->refresh_token) === ''
         ) {
-            unauthorized_response("Invalid token remember_me.");
+            if(is_json_request()) {
+                unauthorized_response("Invalid token remember_me.");
+            }
+            
+            return false;
         }
 
         try {
@@ -150,7 +158,11 @@ class RememberMe
     public function extractToken(?string $token, bool $isEncrypted = true): mixed
     {
         if ($token === '' || \is_null($token)) {
-            unauthorized_response("Invalid token remember_me.");
+            if(is_json_request()) {
+                unauthorized_response("Invalid token remember_me.");
+            }
+            
+            return null;
         }
 
         // Extract Token
