@@ -25,7 +25,7 @@ if ($isRemember) {
     if ($remember_token_valid) {
         $extract_token_valid = $remember->extractToken($remember_token_valid);
 
-        if (is_array($extract_token_vali)) {
+        if (is_array($extract_token_valid)) {
             $email = $extract_token_valid['email'];
             $refreshToken = $extract_token_valid['refresh_token'];
         }
@@ -446,7 +446,7 @@ $remainingMs = (is_numeric($ttlSession) ? max(0, (int) $ttlSession) : 0) * 1000;
 
                     <div class="flex items-center justify-between py-2">
                         <label for="remember-me" class="flex items-center text-sm text-gray-400 cursor-pointer">
-                            <input type="checkbox" id="remember-me" name="remember_me" <?= $isRemember ? "checked" : ""; ?> class="w-4 h-4 rounded border-gray-700 bg-black text-indigo-600 focus:ring-offset-gray-900">
+                            <input type="checkbox" id="remember-me" name="remember_me" value="1" <?= !empty($isRemember) ? 'checked="checked"' : ''; ?> class="w-4 h-4 rounded border-gray-700 bg-black text-indigo-600 focus:ring-offset-gray-900">
                             <span class="ml-2">Keep session alive</span>
                         </label>
                     </div>

@@ -178,7 +178,7 @@ if ($isRemember) {
                     <button 
                         @click="openLogout = true; userMenuOpen = false" 
                         class="w-full text-left block px-4 py-2 text-sm text-red-400 hover:bg-red-900/30 transition">
-                        Sign Out
+                        <?= !empty($isRemember) ? 'Lock Session' : 'Sign Out'; ?>
                     </button>
                 </div>
             </div>

@@ -207,7 +207,7 @@
 
                     <div class="flex items-center justify-between py-2">
                         <label for="remember-me" class="flex items-center text-sm text-gray-400 cursor-pointer">
-                            <input type="checkbox" id="remember-me" name="remember_me" class="w-4 h-4 rounded border-gray-700 bg-black text-indigo-600 focus:ring-offset-gray-900">
+                            <input type="checkbox" id="remember-me" name="remember_me" value="1" class="w-4 h-4 rounded border-gray-700 bg-black text-indigo-600 focus:ring-offset-gray-900">
                             <span class="ml-2">Keep session alive</span>
                         </label>
                     </div>
