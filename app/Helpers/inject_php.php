@@ -954,10 +954,20 @@ function safe_unserialize(mixed $data): mixed
 
 function getAuthSession(?int $expTime = null): ?array
 {
-    $isCookieExists = (\App\Core\Support\Cookie::has(config("session.sess_name")) && str_starts_with("pmdapi-", \App\Core\Support\Cookie::get(config("session.sess_name"))));
+    $sessionName = config("session.sess_name");
+    $isCookieExists = (\App\Core\Support\Cookie::has($sessionName) && str_starts_with(\App\Core\Support\Cookie::get($sessionName), "pmdapi-"));
     if($isCookieExists) {
-        $expTime = $expTime ?? config("session.exptime", 7200);
-        return cacheContent('get', '*'. \App\Core\Support\Cookie::get(config("session.sess_name")) .'*', $expTime);
+        $userSession = null;
+        $userSessionData = cacheContent('get', '*'. \App\Core\Support\Cookie::get($sessionName) .'*');
+        if(!empty($userSessionData)) {
+            foreach($userSessionData as $key => $userData) {
+                if(str_starts_with($key, "session:")) {
+                    $userSession = $userData;
+                }
+            }
+        }
+        
+        return $userSession;
     }
     
     return null;

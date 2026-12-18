@@ -1,7 +1,7 @@
 <?php
 use App\Core\Auth\Identity;
 
-// dd($userData);
+// dd(getAuthSession());
 
 // dd(Identity::get());
 // dd(decryptData(Identity::get('user_id')));
@@ -17,8 +17,7 @@ $userId = Identity::get('uid');
 $fingerprint = get_device_fingerprint(!config('app.debug'), $userId);
 Identity::set(['fingerprint' => $fingerprint]);
 
-// $userSession = getAuthSession();
-$userSession = Identity::get();
+$userSession = Identity::get() ?? getAuthSession();
 // dd($_SESSION);
 // dd($userSession);
 

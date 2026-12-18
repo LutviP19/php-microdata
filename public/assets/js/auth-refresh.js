@@ -79,6 +79,7 @@ async function refreshAccessToken() {
 
     const formData = new FormData();
     formData.append('refresh_token', refreshToken);
+    formData.append('remember_me', 1);
 
     if (email) {
         formData.append('email', email);

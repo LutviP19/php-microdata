@@ -101,7 +101,7 @@ if (!validateApiKey()) {
 }
 
 // Auth Session
-$isCookieExists = (Cookie::has(config("session.sess_name")) && str_starts_with("pmdapi-", Cookie::get(config("session.sess_name"))));
+$isCookieExists = (Cookie::has(config("session.sess_name")) && str_starts_with(Cookie::get(config("session.sess_name")), "pmdapi-"));
 if ($isCookieExists) {
     // // Test Invalid IP
     // $_SESSION['IPaddress'] = '192.168.0.101';
